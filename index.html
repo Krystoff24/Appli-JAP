@@ -163,7 +163,8 @@
         <button class="btn btn-outline btn-sm" onclick="document.getElementById('importFile').click()">📂 Charger (.json)</button>
         <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackupJSON(event)">
         <button class="btn btn-success btn-sm" onclick="printTournamentPDF()">🖨️ Imprimer / PDF</button>
-        <button class="btn btn-danger btn-sm" onclick="resetTournoi()">🔄 Reset matchs</button>
+                <button class="btn btn-warning btn-sm" onclick="resetTournoi()">🔄 Reset matchs</button>
+        <button class="btn btn-danger btn-sm" onclick="resetAllTournoi()">🆕 Nouveau Tournoi</button>
       </div>
     </div>
 
@@ -763,15 +764,21 @@ function getActiveBaremeArray() {
 }
 
 function getRankingData() {
-  const struct = getTournamentStructure(state.size), ptsArr = getActiveBaremeArray(), rows = new Array();
+  const struct = finalizeSchedule(), ptsArr = getActiveBaremeArray(), rows = new Array();
   for (let p = 1; p <= state.size; p++) {
     let teamObj = null, note = 'En cours...';
     if (state.size === 5) {
       const pa = struct.pools.at(0);
-      if (pa && pa.allDone && pa.liveRanking.at(p - 1)) { teamObj = resolveSeedToTeam(pa.liveRanking.at(p - 1).code); note = `Poule unique (${pa.liveRanking.at(p - 1).pts} pts)`; }
+      if (pa && pa.liveRanking && pa.liveRanking.at(p - 1)) {
+        const item = pa.liveRanking.at(p - 1);
+        if (item.played > 0) { teamObj = resolveSeedToTeam(item.code); note = `Poule unique (${item.pts} pts • ${pa.allDone ? 'Terminée' : 'Provisoire'})`; }
+      }
     } else if (new Array(9, 13, 15).includes(state.size)) {
       const grpIdx = Math.floor((p - 1) / 3) + 1, posInGrp = (p - 1) % 3, pf = struct.pools.find(x => x.id === `PF${grpIdx}`);
-      if (pf && pf.allDone && pf.liveRanking.at(posInGrp)) { teamObj = resolveSeedToTeam(pf.liveRanking.at(posInGrp).code); note = `${pf.name} (${pf.liveRanking.at(posInGrp).pts} pts)`; }
+      if (pf && pf.liveRanking && pf.liveRanking.at(posInGrp)) {
+        const item = pf.liveRanking.at(posInGrp);
+        if (item.played > 0) { teamObj = resolveSeedToTeam(item.code); note = `${pf.name} (${item.pts} pts • ${pf.allDone ? 'Terminée' : 'Provisoire'})`; }
+      }
     } else {
       const m = struct.nodes.map(n => state.matches[n.id]).find(x => x && (x.rankW === p || x.rankL === p));
       if (m && m.winner) {
@@ -967,6 +974,12 @@ function updateConfig() {
 }
 function applyDefaultFormatToPending() { const v = document.getElementById('cfgDefaultFormat').value; state.defaultFormat = v; Object.values(state.matches).forEach(m => { if (!m.start && !m.end) m.format = v; }); saveState(); renderAll(); }
 function resetTournoi() { if (confirm('Réinitialiser tous les scores, horaires et forfaits ?')) { state.matches = {}; saveState(); renderAll(); } }
+function resetAllTournoi() {
+  if (confirm('⚠️ Effacer TOUT le tournoi (équipes, poids, licences, matchs, caisse et balles) pour en créer un nouveau ?')) {
+    localStorage.removeItem('jap_padel_v6');
+    location.reload();
+  }
+}
 function toggleCourt(id) { const c = state.courts.find(x => x.id === id); c.active = !c.active; saveState(); renderAll(); }
 function updateCourtOpen(id, val) { const c = state.courts.find(x => x.id === id); c.open = val; saveState(); renderAll(); }
 
