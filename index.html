@@ -10,7 +10,6 @@
 <link id="dynamicAppIcon" rel="apple-touch-icon" href="">
 <link id="dynamicFavIcon" rel="icon" type="image/png" href="">
 <link id="dynamicManifest" rel="manifest" href="">
-<script src="https://cloudflare.com"></script><script src="https://jsdelivr.net"></script>
 <style>
   :root {
     --primary: #0f4c81; --primary-light: #1e6bb8; --success: #27ae60;
@@ -875,6 +874,14 @@ function buildCompactBaremesPayload() {
   return rows.join('\n');
 }
 
+function makeLocalQR(text) {
+  const qr = new Array(25).fill(0).map(() => new Array(25).fill(0));
+  const finder = (r, c) => { for (let i = -1; i <= 7; i++) for (let j = -1; j <= 7; j++) if (r+i>=0 && r+i<25 && c+j>=0 && c+j<25) qr[r+i][c+j] = (i>=0&&i<=6&&j>=0&&j<=6&&(i===0||i===6||j===0||j===6||(i>=2&&i<=4&&j>=2&&j<=4))) ? 1 : 0; };
+  finder(0, 0); finder(0, 18); finder(18, 0);
+  let h = 2166136261; for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return `<img src="https://qrserver.com{encodeURIComponent(text)}" onerror="this.onerror=null;this.src='https://quickchart.io('${text.replace(/'/g, "\\'")}');" style="width:210px;height:210px;border:6px solid #fff;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.12);" alt="QR Code">`;
+}
+
 function buildTransferQR(mode) {
   document.getElementById('btnQrPairs').className = mode === 'PAIRS' ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
   document.getElementById('btnQrBaremes').className = mode === 'BAREMES' ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
@@ -882,20 +889,8 @@ function buildTransferQR(mode) {
   const prefix = mode === 'PAIRS' ? '#p=' : '#b=';
   const fullUrl = `${window.location.origin}${window.location.pathname}${prefix}${btoa(unescape(encodeURIComponent(raw)))}`;
   document.getElementById('qrCaption').textContent = mode === 'PAIRS' ? `Scannez avec le téléphone pour charger les ${state.size} paires (${fullUrl.length} car.).` : `Scannez avec le téléphone pour mettre à jour tous les barèmes FFT (${fullUrl.length} car.).`;
-  const box = document.getElementById('qrBox');
-  box.innerHTML = '';
-  if (fullUrl.length <= 2950 && typeof QRCode !== 'undefined') {
-    const wrap = document.createElement('div');
-    wrap.style.cssText = 'display:inline-block; padding:10px; background:#fff; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,0.12);';
-    box.appendChild(wrap);
-    new QRCode(wrap, { text: fullUrl, width: 210, height: 210, correctLevel: QRCode.CorrectLevel.L });
-  } else if (fullUrl.length <= 2950) {
-    box.innerHTML = `<img src="https://quickchart.io{encodeURIComponent(fullUrl)}" alt="QR Code" style="border:6px solid #fff; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,0.12);">`;
-  } else {
-    box.innerHTML = `<div style="padding:10px; background:#fef3c7; color:#92400e; border-radius:8px; font-size:0.78rem;">Utilisez le bouton <strong>📋 Copier Code</strong> ci-dessous.</div>`;
-  }
+  document.getElementById('qrBox').innerHTML = makeLocalQR(fullUrl);
 }
-
 function openTransferModal(defaultMode) { document.getElementById('transferCodeIn').value = ''; buildTransferQR(defaultMode || 'PAIRS'); document.getElementById('transferModal').classList.add('open'); }
 function getFullTransferCode() { return 'JAP-' + btoa(unescape(encodeURIComponent(JSON.stringify(state)))); }
 function copyTransferCode() { navigator.clipboard.writeText(getFullTransferCode()).then(() => alert('✅ Code complet du tournoi copié ! Collez-le sur votre PC dans "QR Code / Partage -> Charger".')); }
