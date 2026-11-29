@@ -97,7 +97,9 @@
     <div id="headerSub" style="font-size:0.72rem; opacity:0.88;">Tournoi FFT Homologué</div>
   </div>
   <div style="display:flex; align-items:center; gap:6px;">
-    <button class="btn btn-sm" style="background:rgba(255,255,255,0.2); color:#fff;" id="btnTvToggle" onclick="toggleTvMode()">📺 TV</button>
+   	    <button class="btn btn-sm" style="background:rgba(255,255,255,0.2); color:#fff;" id="btnAudioToggle" onclick="toggleAudioWarmup()">🔔 Son</button>
+
+	<button class="btn btn-sm" style="background:rgba(255,255,255,0.2); color:#fff;" id="btnTvToggle" onclick="toggleTvMode()">📺 TV</button>
     <div class="badge-top" id="headerSummary">16 Éq. • P100</div>
   </div>
 </header>
@@ -724,8 +726,9 @@ function renderDirect() {
     else if (live) {
       cls = 'status-live';
       const elapsed = Math.max(0, nowM - timeToMin(m.start));
-      const warmTxt = elapsed < 5 ? ` • 🔥 Échauffement (${5 - elapsed}m)` : '';
-      const overTxt = elapsed > fmt.dur ? ` ⚠️ +${elapsed - fmt.dur}m` : '';
+            const remSec = m.startTs ? Math.max(0, 300 - Math.floor((Date.now() - m.startTs) / 1000)) : (elapsed < 5 ? (5 - elapsed) * 60 : 0);
+      const warmTxt = remSec > 0 ? ` • 🔥 Échauffement (${String(Math.floor(remSec / 60)).padStart(2, '0')}:${String(remSec % 60).padStart(2, '0')})` : '';
+const overTxt = elapsed > fmt.dur ? ` ⚠️ +${elapsed - fmt.dur}m` : '';
       badge = `<span class="pill pill-live">🔴 En cours (${m.start})</span>`;
       chronoHtml = `<div style="font-size:0.76rem; font-weight:700; color:${elapsed > fmt.dur ? 'var(--danger)' : 'var(--primary)'}; margin-top:4px;">⏱️ Chrono : ${elapsed} min / ${fmt.dur} min${warmTxt}${overTxt}</div>`;
     } else if (!ready) { cls = ''; badge = `<span class="pill pill-done">Attente qualifiés (${m.estTime})</span>`; }
@@ -1122,8 +1125,46 @@ function renderAll() {
   renderConfig(); renderDirect(); renderWhere(); renderRanking(); renderCaisse(); renderTeamsEditor();
 }
 
+let audioCtx = null, audioEnabled = true, warned1Min = {}, warnedEnd = {};
+function playBeep(freq, durMs, count) {
+  if (!audioEnabled) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    for (let i = 0; i < (count || 1); i++) {
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = 'sine'; osc.frequency.value = freq;
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      const t0 = audioCtx.currentTime + i * (durMs / 1000 + 0.14);
+      gain.gain.setValueAtTime(0.35, t0);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + durMs / 1000);
+      osc.start(t0); osc.stop(t0 + durMs / 1000);
+    }
+  } catch (e) {}
+}
+function toggleAudioWarmup() {
+  audioEnabled = !audioEnabled;
+  document.getElementById('btnAudioToggle').textContent = audioEnabled ? '🔔 Son' : '🔕 Muet';
+  if (audioEnabled) playBeep(880, 220, 2);
+}
+const _origStartMatch = startMatch;
+startMatch = function(id) {
+  state.matches[id].startTs = Date.now();
+  warned1Min[id] = false; warnedEnd[id] = false;
+  playBeep(660, 180, 1);
+  _origStartMatch(id);
+};
+setInterval(() => {
+  const now = Date.now();
+  Object.values(state.matches).forEach(m => {
+    if (!m.start || m.winner || m.wo !== 'NONE' || !m.startTs) return;
+    const rem = Math.max(0, 300 - Math.floor((now - m.startTs) / 1000));
+    if (rem <= 60 && rem > 0 && !warned1Min[m.id]) { warned1Min[m.id] = true; playBeep(740, 250, 2); }
+    if (rem === 0 && !warnedEnd[m.id]) { warnedEnd[m.id] = true; playBeep(980, 400, 3); }
+  });
+  if (document.getElementById('tab-direct').classList.contains('active')) renderDirect();
+}, 1000);
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(() => {}); }
-setInterval(() => { if (document.getElementById('tab-direct').classList.contains('active')) renderDirect(); }, 30000);
 renderAll();
 </script>
 </body>
