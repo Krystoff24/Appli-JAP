@@ -3,12 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>JAP Padel Pro - Édition Complète</title>
-<link rel="manifest" href="manifest.json">
+<title>JAP Padel Pro - Édition Intégrale</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="apple-touch-icon" href="icon.svg">
-<link rel="icon" type="image/svg+xml" href="icon.svg">
+<meta name="apple-mobile-web-app-title" content="JAP Padel">
+<link id="dynamicAppIcon" rel="apple-touch-icon" href="">
+<link id="dynamicFavIcon" rel="icon" type="image/png" href="">
+<link id="dynamicManifest" rel="manifest" href="">
 <style>
   :root {
     --primary: #0f4c81; --primary-light: #1e6bb8; --success: #27ae60;
@@ -27,16 +28,16 @@
   .card-title { font-weight: 700; font-size: 0.96rem; margin: 0 0 10px 0; color: var(--primary); display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
   .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .btn { border: none; border-radius: 8px; padding: 8px 11px; font-weight: 600; font-size: 0.84rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; transition: 0.15s; text-decoration: none; }
+  .btn { border: none; border-radius: 8px; padding: 8px 11px; font-weight: 600; font-size: 0.83rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; transition: 0.15s; text-decoration: none; }
   .btn:active { transform: scale(0.97); }
   .btn-primary { background: var(--primary); color: #fff; }
   .btn-outline { background: #fff; color: var(--primary); border: 2px solid var(--primary); }
   .btn-success { background: var(--success); color: #fff; }
   .btn-warning { background: var(--warning); color: #fff; }
   .btn-danger { background: var(--danger); color: #fff; }
-  .btn-sm { padding: 5px 8px; font-size: 0.75rem; }
+  .btn-sm { padding: 5px 8px; font-size: 0.74rem; }
   label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 3px; margin-top: 7px; }
-  select, input[type="text"], input[type="tel"], input[type="date"], input[type="time"], input[type="number"], textarea {
+  select, input[type="text"], input[type="tel"], input[type="date"], input[type="time"], input[type="number"] {
     width: 100%; padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; background: #fff;
   }
   .match-card { border-left: 5px solid var(--primary); padding: 12px; margin-bottom: 10px; background: #fff; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
@@ -44,9 +45,9 @@
   .match-card.status-ready { border-left-color: var(--success); }
   .match-card.status-rest { border-left-color: var(--warning); background: #fffbeb; }
   .match-card.status-done { border-left-color: var(--muted); opacity: 0.84; }
-  .match-header { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+  .match-header { display: flex; justify-content: space-between; font-size: 0.77rem; color: var(--muted); margin-bottom: 5px; font-weight: 600; gap: 4px; flex-wrap: wrap; }
   .match-teams { font-size: 0.96rem; font-weight: 700; margin: 5px 0; }
-  .pill { padding: 3px 8px; border-radius: 10px; font-size: 0.72rem; font-weight: 700; display: inline-block; }
+  .pill { padding: 3px 8px; border-radius: 10px; font-size: 0.71rem; font-weight: 700; display: inline-block; }
   .pill-ready { background: #dcfce7; color: #166534; }
   .pill-rest { background: #fef3c7; color: #92400e; }
   .pill-live { background: #dbeafe; color: #1e40af; }
@@ -62,7 +63,7 @@
   th { background: #f8fafc; color: var(--muted); font-weight: 700; }
   .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: none; align-items: center; justify-content: center; z-index: 200; padding: 14px; }
   .modal-backdrop.open { display: flex; }
-  .modal { background: #fff; border-radius: 14px; padding: 16px; width: 100%; max-width: 450px; max-height: 92vh; overflow-y: auto; }
+  .modal { background: #fff; border-radius: 14px; padding: 16px; width: 100%; max-width: 460px; max-height: 92vh; overflow-y: auto; }
   .kpi-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px; text-align: center; }
   .kpi-val { font-size: 1.02rem; font-weight: 800; color: var(--primary); }
   .kpi-lbl { font-size: 0.7rem; color: var(--muted); font-weight: 600; }
@@ -73,7 +74,7 @@
   .bracket-scroll { overflow-x: auto; padding-bottom: 8px; }
   .bracket-grid { display: flex; gap: 18px; align-items: stretch; min-width: 680px; }
   .bracket-col { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 10px; }
-  .bracket-box { border: 1.5px solid var(--primary); border-radius: 8px; padding: 6px 8px; background: #fff; font-size: 0.75rem; position: relative; }
+  .bracket-box { border: 1.5px solid var(--primary); border-radius: 8px; padding: 6px 8px; background: #fff; font-size: 0.75rem; }
   .bracket-box .b-tour { font-weight: 700; color: var(--primary); font-size: 0.68rem; border-bottom: 1px solid #e2e8f0; margin-bottom: 3px; padding-bottom: 2px; }
   .bracket-box .b-row { display: flex; justify-content: space-between; gap: 4px; padding: 1px 0; }
   .bracket-box .b-win { font-weight: 800; color: #0f172a; }
@@ -106,7 +107,7 @@
     <p id="printSub" style="margin:4px 0 0 0; font-size:0.9rem; color:#475569;"></p>
   </div>
 
-  <!-- ONGLET 1 : ACCUEIL, TRANSFERT & DOCUMENTS -->
+  <!-- ONGLET 1 : ACCUEIL, ARCHIVES & DOCUMENTS PDF -->
   <div id="tab-accueil" class="tab-content active">
     <div class="card">
       <div class="card-title">1. Identification & Formule du Tournoi</div>
@@ -164,17 +165,20 @@
     </div>
 
     <div class="card">
-      <div class="card-title">3. Transfert PC ↔ Téléphone & Documents PDF</div>
+      <div class="card-title">3. Transfert PC ↔ Téléphone, Archives & Documents PDF</div>
       <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
-        <button class="btn btn-primary btn-sm" onclick="openTransferModal()">📲 Transfert PC ↔ Tél (QR / Lien)</button>
+        <button class="btn btn-primary btn-sm" onclick="openTransferModal()">📲 Transfert PC ↔ Tél</button>
+        <button class="btn btn-outline btn-sm" onclick="openArchivesModal()">📚 Archives (<span id="archivesCount">0</span>/10)</button>
         <button class="btn btn-outline btn-sm" onclick="exportBackupJSON()">💾 Fichier (.json)</button>
         <button class="btn btn-outline btn-sm" onclick="document.getElementById('importFile').click()">📂 Ouvrir (.json)</button>
         <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackupJSON(event)">
       </div>
       <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
-        <button class="btn btn-success btn-sm" onclick="printFullReportPDF()">🖨️ Bilan & Tableaux PDF</button>
-        <button class="btn btn-outline btn-sm" onclick="printDerogationsPDF()">📝 Dérogations Repos / Mineurs</button>
-        <button class="btn btn-outline btn-sm" onclick="printEmargementPDF()">📋 Feuille Émargement</button>
+        <button class="btn btn-success btn-sm" onclick="printFullReportPDF()">🖨️ Bilan & Arbres PDF</button>
+        <button class="btn btn-outline btn-sm" onclick="printJAPSummaryPDF()">📊 Synthèse JAP (1 p.)</button>
+        <button class="btn btn-outline btn-sm" onclick="printPoolGridsPDF()">📌 Poules Murales</button>
+        <button class="btn btn-outline btn-sm" onclick="printDerogationsPDF()">📝 Dérogations (1 p./pers)</button>
+        <button class="btn btn-outline btn-sm" onclick="printEmargementPDF()">📋 Émargement</button>
       </div>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
         <button class="btn btn-warning btn-sm" onclick="resetTournoi()">🔄 Reset matchs</button>
@@ -265,7 +269,10 @@
     </div>
 
     <div class="card">
-      <div class="card-title">👥 Paires Engagées (Poids auto = Rang J1 + Rang J2)</div>
+      <div class="card-title">
+        <span>👥 Paires Engagées (Poids = Rang J1 + Rang J2)</span>
+        <button class="btn btn-outline btn-sm" onclick="openPoolAdjustModal()">🎲 Ajuster Poules</button>
+      </div>
       <div id="teamsEditorList"></div>
     </div>
 
@@ -285,7 +292,7 @@
     </div>
   </div>
 </div>
-<!-- FENÊTRE SAISIE SCORE / TERRAIN / FORFAIT -->
+<!-- MODALE 1 : SAISIE SCORE / TERRAIN / FORFAIT -->
 <div class="modal-backdrop" id="matchModal">
   <div class="modal">
     <h3 id="modalTitle" style="margin-top:0; color:var(--primary);">Gestion du Match</h3>
@@ -328,16 +335,39 @@
   </div>
 </div>
 
-<!-- FENÊTRE TRANSFERT PC <-> TÉLÉPHONE -->
+<!-- MODALE 2 : TRANSFERT PC <-> TÉLÉPHONE -->
 <div class="modal-backdrop" id="transferModal">
   <div class="modal" style="text-align:center;">
     <h3 style="margin-top:0; color:var(--primary);">📲 Transfert PC ↔ Téléphone</h3>
-    <p style="font-size:0.82rem; color:var(--muted);">Scannez ce QR Code avec votre téléphone (ou copiez le lien pour l'envoyer par WhatsApp / Mail) afin d'ouvrir ce tournoi complet sur l'autre appareil :</p>
+    <p style="font-size:0.82rem; color:var(--muted);">Scannez ce QR Code ou copiez le lien pour ouvrir ce tournoi complet sur un autre appareil :</p>
     <div id="qrBox" style="margin:10px auto; min-height:180px; display:flex; align-items:center; justify-content:center;"></div>
     <input type="text" id="transferUrlInput" readonly style="font-size:0.75rem; background:#f8fafc; margin-bottom:8px;">
     <div class="grid-2">
       <button class="btn btn-outline" onclick="document.getElementById('transferModal').classList.remove('open')">Fermer</button>
       <button class="btn btn-primary" onclick="copyTransferUrl()">📋 Copier le lien</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE 3 : ARCHIVES MULTI-TOURNOIS -->
+<div class="modal-backdrop" id="archivesModal">
+  <div class="modal">
+    <h3 style="margin-top:0; color:var(--primary);">📚 Archives Tournois (Max 10)</h3>
+    <button class="btn btn-success" style="width:100%; margin-bottom:10px;" onclick="saveCurrentToArchive()">💾 Archiver le tournoi actuel</button>
+    <div id="archivesList"></div>
+    <button class="btn btn-outline" style="width:100%; margin-top:10px;" onclick="document.getElementById('archivesModal').classList.remove('open')">Fermer</button>
+  </div>
+</div>
+
+<!-- MODALE 4 : AJUSTER POULES / TIRAGE -->
+<div class="modal-backdrop" id="poolAdjustModal">
+  <div class="modal">
+    <h3 style="margin-top:0; color:var(--primary);">🎲 Ajuster Composition des Poules</h3>
+    <p style="font-size:0.8rem; color:var(--muted);">Intervertissez deux têtes de série (TS) pour éviter un duel de club ou départager une égalité de poids :</p>
+    <div id="poolAdjustBody"></div>
+    <div class="grid-2" style="margin-top:12px;">
+      <button class="btn btn-warning" onclick="resetCustomSeeds()">🔄 Serpentin Auto</button>
+      <button class="btn btn-primary" onclick="document.getElementById('poolAdjustModal').classList.remove('open')">Valider</button>
     </div>
   </div>
 </div>
@@ -351,6 +381,48 @@
   <button onclick="switchTab('teams', this)"><span class="icon">👥</span>Équipes</button>
 </nav>
 <script>
+function generateAppIconsAndManifest() {
+  try {
+    const cvs = document.createElement('canvas');
+    cvs.width = 512; cvs.height = 512;
+    const ctx = cvs.getContext('2d');
+    const grd = ctx.createLinearGradient(0, 0, 512, 512);
+    grd.addColorStop(0, '#0f4c81'); grd.addColorStop(1, '#1e6bb8');
+    ctx.fillStyle = grd;
+    ctx.beginPath(); ctx.roundRect(0, 0, 512, 512, 110); ctx.fill();
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 10;
+    ctx.strokeRect(68, 86, 376, 340);
+    ctx.beginPath(); ctx.moveTo(256, 86); ctx.lineTo(256, 426); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(135, 256); ctx.lineTo(377, 256); ctx.stroke();
+
+    ctx.fillStyle = '#ccff00'; ctx.strokeStyle = '#0f4c81'; ctx.lineWidth = 12;
+    ctx.beginPath(); ctx.arc(256, 232, 102, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 15; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(165, 232, 65, -0.75, 0.75); ctx.stroke();
+    ctx.beginPath(); ctx.arc(347, 232, 65, Math.PI - 0.75, Math.PI + 0.75); ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.roundRect(156, 374, 200, 56, 28); ctx.fill();
+    ctx.fillStyle = '#0f4c81'; ctx.font = '900 34px Arial, sans-serif';
+    ctx.textAlign = 'center'; ctx.fillText('JAP PADEL', 256, 412);
+
+    const pngUrl = cvs.toDataURL('image/png');
+    document.getElementById('dynamicAppIcon').href = pngUrl;
+    document.getElementById('dynamicFavIcon').href = pngUrl;
+
+    const man = {
+      name: 'JAP Padel Pro', short_name: 'JAP Padel',
+      start_url: window.location.href, display: 'standalone',
+      background_color: '#0f4c81', theme_color: '#0f4c81',
+      icons: new Array({ src: pngUrl, sizes: '512x512', type: 'image/png' })
+    };
+    const manUrl = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(man));
+    document.getElementById('dynamicManifest').href = manUrl;
+  } catch (e) { console.error(e); }
+}
+generateAppIconsAndManifest();
 const DEFAULT_FORMATS = {
   A1: { label: "A1 - 3 sets 6 jeux (Avantage)", dur: 90, rest: 90 },
   A2: { label: "A2 - 3 sets 6 jeux (Pt décisif)", dur: 85, rest: 90 },
@@ -382,23 +454,15 @@ function makeEmptyPlayer(name, rank, fee) {
 function makeEmptyTeam(idx, prefix) {
   const num = String(idx + 1).padStart(2, '0');
   const r = (idx + 1) * 50;
-  return {
-    id: `${prefix}${num}`,
-    p1: makeEmptyPlayer(`${prefix === 'R' ? 'Remp' : 'Joueur'} ${num}A`, r, 20),
-    p2: makeEmptyPlayer(`${prefix === 'R' ? 'Remp' : 'Joueur'} ${num}B`, r, 20)
-  };
+  return { id: `${prefix}${num}`, p1: makeEmptyPlayer(`${prefix === 'R' ? 'Remp' : 'Joueur'} ${num}A`, r, 20), p2: makeEmptyPlayer(`${prefix === 'R' ? 'Remp' : 'Joueur'} ${num}B`, r, 20) };
 }
 
-let state = JSON.parse(localStorage.getItem('jap_padel_v7')) || {
+let state = JSON.parse(localStorage.getItem('jap_padel_v8')) || {
   name: 'Tournoi Padel Club', date: new Date().toISOString().slice(0, 10),
   size: 16, cat: 'P100', genre: 'Messieurs', fee: 20, feeClub: 15, tubes: 0, startTime: '09:00', defaultFormat: 'D2',
-  courts: new Array(
-    { id: 1, name: 'Terrain 1', active: true, open: '09:00' },
-    { id: 2, name: 'Terrain 2', active: true, open: '09:00' },
-    { id: 3, name: 'Terrain 3', active: true, open: '09:00' },
-    { id: 4, name: 'Terrain 4', active: false, open: '10:30' }
-  ),
+  courts: new Array({ id: 1, name: 'Terrain 1', active: true, open: '09:00' }, { id: 2, name: 'Terrain 2', active: true, open: '09:00' }, { id: 3, name: 'Terrain 3', active: true, open: '09:00' }, { id: 4, name: 'Terrain 4', active: false, open: '10:30' }),
   basePlayers: new Array(),
+  customSeedOrder: new Array(),
   teams: Array.from({ length: 16 }, (_, i) => makeEmptyTeam(i, 'E')),
   reserves: Array.from({ length: 2 }, (_, i) => makeEmptyTeam(i, 'R')),
   formats: JSON.parse(JSON.stringify(DEFAULT_FORMATS)),
@@ -409,57 +473,46 @@ let state = JSON.parse(localStorage.getItem('jap_padel_v7')) || {
 function checkIncomingUrlData() {
   if (window.location.hash && window.location.hash.startsWith('#data=')) {
     try {
-      const encoded = window.location.hash.slice(6);
-      const jsonStr = decodeURIComponent(escape(atob(encoded)));
+      const jsonStr = decodeURIComponent(escape(atob(window.location.hash.slice(6))));
       const incoming = JSON.parse(jsonStr);
-      if (incoming && incoming.teams && confirm(`📲 Un tournoi "${incoming.name || 'Sans nom'}" a été détecté dans ce lien.\nVoulez-vous le charger maintenant sur cet appareil ?`)) {
-        state = incoming;
-        localStorage.setItem('jap_padel_v7', JSON.stringify(state));
-        history.replaceState(null, '', window.location.pathname);
+      if (incoming && incoming.teams && confirm(`📲 Charger le tournoi "${incoming.name || 'Sans nom'}" sur cet appareil ?`)) {
+        state = incoming; localStorage.setItem('jap_padel_v8', JSON.stringify(state)); history.replaceState(null, '', window.location.pathname);
       }
     } catch (e) { console.error(e); }
   }
 }
 checkIncomingUrlData();
 
-function saveState() { localStorage.setItem('jap_padel_v7', JSON.stringify(state)); }
+function saveState() { localStorage.setItem('jap_padel_v8', JSON.stringify(state)); }
 function getTeamName(t) { return t ? `${t.p1.name || 'J1'} / ${t.p2.name || 'J2'}` : ''; }
 function getTeamWeight(t) { return t ? ((Number(t.p1.rank) || 0) + (Number(t.p2.rank) || 0) || 999999) : 999999; }
+
 function getSortedTeams() {
-  return state.teams.slice(0, state.size).map((t, idx) => ({ ...t, origIdx: idx }))
-    .sort((a, b) => getTeamWeight(a) - getTeamWeight(b) || a.origIdx - b.origIdx);
+  const active = state.teams.slice(0, state.size).map((t, idx) => ({ ...t, origIdx: idx }));
+  if (state.customSeedOrder && state.customSeedOrder.length === state.size) {
+    const ordered = state.customSeedOrder.map(id => active.find(x => x.id === id)).filter(Boolean);
+    if (ordered.length === state.size) return ordered;
+  }
+  return active.sort((a, b) => getTeamWeight(a) - getTeamWeight(b) || a.origIdx - b.origIdx);
 }
 const POOL_SCHEDULES = {
   3: new Array(new Array(0,2), new Array(1,2), new Array(0,1)),
   4: new Array(new Array(0,3), new Array(1,2), new Array(0,2), new Array(1,3), new Array(0,1), new Array(2,3)),
   5: new Array(new Array(1,4), new Array(2,3), new Array(0,4), new Array(1,2), new Array(0,3), new Array(2,4), new Array(0,2), new Array(3,4), new Array(0,1), new Array(1,3)),
-  6: new Array(
-    new Array(0,5), new Array(1,4), new Array(2,3),
-    new Array(0,4), new Array(3,5), new Array(1,2),
-    new Array(0,3), new Array(2,4), new Array(1,5),
-    new Array(0,2), new Array(1,3), new Array(4,5),
-    new Array(0,1), new Array(2,5), new Array(3,4)
-  )
+  6: new Array(new Array(0,5), new Array(1,4), new Array(2,3), new Array(0,4), new Array(3,5), new Array(1,2), new Array(0,3), new Array(2,4), new Array(1,5), new Array(0,2), new Array(1,3), new Array(4,5), new Array(0,1), new Array(2,5), new Array(3,4))
 };
 
 function distributeSerpentine(seeds, numPools) {
   const pools = Array.from({ length: numPools }, () => new Array());
-  seeds.forEach((s, idx) => {
-    const round = Math.floor(idx / numPools);
-    const pos = idx % numPools;
-    const pIdx = (round % 2 === 0) ? pos : (numPools - 1 - pos);
-    pools.at(pIdx).push(s);
-  });
+  seeds.forEach((s, idx) => { const round = Math.floor(idx / numPools), pos = idx % numPools; pools.at((round % 2 === 0) ? pos : (numPools - 1 - pos)).push(s); });
   return pools;
 }
 
 function parseScoreStats(scoreA, scoreB) {
   let setsA = 0, setsB = 0, gamesA = 0, gamesB = 0;
-  const partsA = (scoreA || '').trim().split(/[\s,;-]+/).filter(Boolean);
-  const partsB = (scoreB || '').trim().split(/[\s,;-]+/).filter(Boolean);
+  const partsA = (scoreA || '').trim().split(/[\s,;-]+/).filter(Boolean), partsB = (scoreB || '').trim().split(/[\s,;-]+/).filter(Boolean);
   for (let i = 0; i < Math.max(partsA.length, partsB.length); i++) {
-    const a = parseInt(partsA.at(i), 10) || 0;
-    const b = parseInt(partsB.at(i), 10) || 0;
+    const a = parseInt(partsA.at(i), 10) || 0, b = parseInt(partsB.at(i), 10) || 0;
     gamesA += a; gamesB += b;
     if (a > b) setsA++; else if (b > a) setsB++;
   }
@@ -469,24 +522,16 @@ function parseScoreStats(scoreA, scoreB) {
 function computePoolRanking(poolId, seedCodes, poolMatches) {
   const stats = {};
   seedCodes.forEach(sc => { stats[sc] = { code: sc, pts: 0, setsDiff: 0, gamesDiff: 0, played: 0 }; });
-
   poolMatches.forEach(m => {
     if (!m.winner) return;
-    const sA = stats[m.srcA], sB = stats[m.srcB];
-    if (!sA || !sB) return;
+    const sA = stats[m.srcA], sB = stats[m.srcB]; if (!sA || !sB) return;
     sA.played++; sB.played++;
     const sc = parseScoreStats(m.scoreA, m.scoreB);
     sA.setsDiff += (sc.setsA - sc.setsB); sB.setsDiff += (sc.setsB - sc.setsA);
     sA.gamesDiff += (sc.gamesA - sc.gamesB); sB.gamesDiff += (sc.gamesB - sc.gamesA);
-    if (m.winner === 'A') {
-      sA.pts += 2;
-      sB.pts += (m.wo === 'WO_B' || m.wo === 'WO_GEN_B') ? 0 : 1;
-    } else {
-      sB.pts += 2;
-      sA.pts += (m.wo === 'WO_A' || m.wo === 'WO_GEN_A') ? 0 : 1;
-    }
+    if (m.winner === 'A') { sA.pts += 2; sB.pts += (m.wo === 'WO_B' || m.wo === 'WO_GEN_B') ? 0 : 1; }
+    else { sB.pts += 2; sA.pts += (m.wo === 'WO_A' || m.wo === 'WO_GEN_A') ? 0 : 1; }
   });
-
   return Object.values(stats).sort((a, b) => {
     if (b.pts !== a.pts) return b.pts - a.pts;
     if (b.setsDiff !== a.setsDiff) return b.setsDiff - a.setsDiff;
@@ -496,75 +541,26 @@ function computePoolRanking(poolId, seedCodes, poolMatches) {
     return 0;
   });
 }
+
 function interleavePools(poolsList) {
-  const nodes = new Array();
-  const maxLen = Math.max(0, ...poolsList.map(p => (POOL_SCHEDULES[p.members.length] || new Array()).length));
+  const nodes = new Array(), maxLen = Math.max(0, ...poolsList.map(p => (POOL_SCHEDULES[p.members.length] || new Array()).length));
   for (let mIdx = 0; mIdx < maxLen; mIdx++) {
     poolsList.forEach(p => {
       const sched = POOL_SCHEDULES[p.members.length] || new Array();
-      if (mIdx < sched.length) {
-        const pair = sched.at(mIdx);
-        nodes.push({ id: `${p.id}_M${mIdx + 1}`, tour: `${p.name} • Tour ${mIdx + 1}`, poolId: p.id, srcA: p.members.at(pair.at(0)), srcB: p.members.at(pair.at(1)) });
-      }
+      if (mIdx < sched.length) { const pair = sched.at(mIdx); nodes.push({ id: `${p.id}_M${mIdx + 1}`, tour: `${p.name} • Tour ${mIdx + 1}`, poolId: p.id, srcA: p.members.at(pair.at(0)), srcB: p.members.at(pair.at(1)) }); }
     });
   }
   return nodes;
 }
 
 function buildStructure(sz) {
-  const nodes = new Array(), pools = new Array();
-  const addPool = (pid, pName, members) => { pools.push({ id: pid, name: pName, members }); };
-
+  const nodes = new Array(), pools = new Array(), addPool = (pid, pName, members) => { pools.push({ id: pid, name: pName, members }); };
   if (sz === 8) {
-    nodes.push(
-      { id: 'M08_01', tour: 'Quart 1', srcA: 'S01', srcB: 'S08' }, { id: 'M08_02', tour: 'Quart 2', srcA: 'S04', srcB: 'S05' },
-      { id: 'M08_03', tour: 'Quart 3', srcA: 'S03', srcB: 'S06' }, { id: 'M08_04', tour: 'Quart 4', srcA: 'S02', srcB: 'S07' },
-      { id: 'M08_05', tour: 'Demi-Finale 1', srcA: 'W:M08_01', srcB: 'W:M08_02' }, { id: 'M08_06', tour: 'Demi Consolante 1', srcA: 'L:M08_01', srcB: 'L:M08_02' },
-      { id: 'M08_07', tour: 'Demi-Finale 2', srcA: 'W:M08_03', srcB: 'W:M08_04' }, { id: 'M08_08', tour: 'Demi Consolante 2', srcA: 'L:M08_03', srcB: 'L:M08_04' },
-      { id: 'M08_09', tour: 'Places 7 / 8', srcA: 'L:M08_06', srcB: 'L:M08_08', rankW: 7, rankL: 8 },
-      { id: 'M08_10', tour: 'Finale Consolante (5/6)', srcA: 'W:M08_06', srcB: 'W:M08_08', rankW: 5, rankL: 6 },
-      { id: 'M08_11', tour: 'Petite Finale (3/4)', srcA: 'L:M08_05', srcB: 'L:M08_07', rankW: 3, rankL: 4 },
-      { id: 'M08_12', tour: 'GRANDE FINALE (1/2)', srcA: 'W:M08_05', srcB: 'W:M08_07', rankW: 1, rankL: 2 }
-    );
+    nodes.push({ id: 'M08_01', tour: 'Quart 1', srcA: 'S01', srcB: 'S08' }, { id: 'M08_02', tour: 'Quart 2', srcA: 'S04', srcB: 'S05' }, { id: 'M08_03', tour: 'Quart 3', srcA: 'S03', srcB: 'S06' }, { id: 'M08_04', tour: 'Quart 4', srcA: 'S02', srcB: 'S07' }, { id: 'M08_05', tour: 'Demi-Finale 1', srcA: 'W:M08_01', srcB: 'W:M08_02' }, { id: 'M08_06', tour: 'Demi Consolante 1', srcA: 'L:M08_01', srcB: 'L:M08_02' }, { id: 'M08_07', tour: 'Demi-Finale 2', srcA: 'W:M08_03', srcB: 'W:M08_04' }, { id: 'M08_08', tour: 'Demi Consolante 2', srcA: 'L:M08_03', srcB: 'L:M08_04' }, { id: 'M08_09', tour: 'Places 7 / 8', srcA: 'L:M08_06', srcB: 'L:M08_08', rankW: 7, rankL: 8 }, { id: 'M08_10', tour: 'Finale Consolante (5/6)', srcA: 'W:M08_06', srcB: 'W:M08_08', rankW: 5, rankL: 6 }, { id: 'M08_11', tour: 'Petite Finale (3/4)', srcA: 'L:M08_05', srcB: 'L:M08_07', rankW: 3, rankL: 4 }, { id: 'M08_12', tour: 'GRANDE FINALE (1/2)', srcA: 'W:M08_05', srcB: 'W:M08_07', rankW: 1, rankL: 2 });
   } else if (sz === 12) {
-    nodes.push(
-      { id: 'M12_01', tour: 'Barrage 1', srcA: 'S08', srcB: 'S09' }, { id: 'M12_02', tour: 'Barrage 2', srcA: 'S05', srcB: 'S12' },
-      { id: 'M12_03', tour: 'Barrage 3', srcA: 'S06', srcB: 'S11' }, { id: 'M12_04', tour: 'Barrage 4', srcA: 'S07', srcB: 'S10' },
-      { id: 'M12_05', tour: 'Quart 1', srcA: 'S01', srcB: 'W:M12_01' }, { id: 'M12_06', tour: 'Quart 2', srcA: 'S04', srcB: 'W:M12_02' },
-      { id: 'M12_07', tour: 'Quart 3', srcA: 'S03', srcB: 'W:M12_03' }, { id: 'M12_08', tour: 'Quart 4', srcA: 'S02', srcB: 'W:M12_04' },
-      { id: 'M12_09', tour: 'Demi-Finale 1', srcA: 'W:M12_05', srcB: 'W:M12_06' }, { id: 'M12_10', tour: 'Demi-Finale 2', srcA: 'W:M12_07', srcB: 'W:M12_08' },
-      { id: 'M12_11', tour: 'Clt 5-8 (A)', srcA: 'L:M12_05', srcB: 'L:M12_06' }, { id: 'M12_12', tour: 'Clt 5-8 (B)', srcA: 'L:M12_07', srcB: 'L:M12_08' },
-      { id: 'M12_13', tour: 'Clt 9-12 (A)', srcA: 'L:M12_01', srcB: 'L:M12_02' }, { id: 'M12_14', tour: 'Clt 9-12 (B)', srcA: 'L:M12_03', srcB: 'L:M12_04' },
-      { id: 'M12_15', tour: 'Places 11 / 12', srcA: 'L:M12_13', srcB: 'L:M12_14', rankW: 11, rankL: 12 },
-      { id: 'M12_16', tour: 'Consolante (9/10)', srcA: 'W:M12_13', srcB: 'W:M12_14', rankW: 9, rankL: 10 },
-      { id: 'M12_17', tour: 'Places 7 / 8', srcA: 'L:M12_11', srcB: 'L:M12_12', rankW: 7, rankL: 8 },
-      { id: 'M12_18', tour: 'Places 5 / 6', srcA: 'W:M12_11', srcB: 'W:M12_12', rankW: 5, rankL: 6 },
-      { id: 'M12_19', tour: 'Petite Finale (3/4)', srcA: 'L:M12_09', srcB: 'L:M12_10', rankW: 3, rankL: 4 },
-      { id: 'M12_20', tour: 'GRANDE FINALE (1/2)', srcA: 'W:M12_09', srcB: 'W:M12_10', rankW: 1, rankL: 2 }
-    );
+    nodes.push({ id: 'M12_01', tour: 'Barrage 1', srcA: 'S08', srcB: 'S09' }, { id: 'M12_02', tour: 'Barrage 2', srcA: 'S05', srcB: 'S12' }, { id: 'M12_03', tour: 'Barrage 3', srcA: 'S06', srcB: 'S11' }, { id: 'M12_04', tour: 'Barrage 4', srcA: 'S07', srcB: 'S10' }, { id: 'M12_05', tour: 'Quart 1', srcA: 'S01', srcB: 'W:M12_01' }, { id: 'M12_06', tour: 'Quart 2', srcA: 'S04', srcB: 'W:M12_02' }, { id: 'M12_07', tour: 'Quart 3', srcA: 'S03', srcB: 'W:M12_03' }, { id: 'M12_08', tour: 'Quart 4', srcA: 'S02', srcB: 'W:M12_04' }, { id: 'M12_09', tour: 'Demi-Finale 1', srcA: 'W:M12_05', srcB: 'W:M12_06' }, { id: 'M12_10', tour: 'Demi-Finale 2', srcA: 'W:M12_07', srcB: 'W:M12_08' }, { id: 'M12_11', tour: 'Clt 5-8 (A)', srcA: 'L:M12_05', srcB: 'L:M12_06' }, { id: 'M12_12', tour: 'Clt 5-8 (B)', srcA: 'L:M12_07', srcB: 'L:M12_08' }, { id: 'M12_13', tour: 'Clt 9-12 (A)', srcA: 'L:M12_01', srcB: 'L:M12_02' }, { id: 'M12_14', tour: 'Clt 9-12 (B)', srcA: 'L:M12_03', srcB: 'L:M12_04' }, { id: 'M12_15', tour: 'Places 11 / 12', srcA: 'L:M12_13', srcB: 'L:M12_14', rankW: 11, rankL: 12 }, { id: 'M12_16', tour: 'Consolante (9/10)', srcA: 'W:M12_13', srcB: 'W:M12_14', rankW: 9, rankL: 10 }, { id: 'M12_17', tour: 'Places 7 / 8', srcA: 'L:M12_11', srcB: 'L:M12_12', rankW: 7, rankL: 8 }, { id: 'M12_18', tour: 'Places 5 / 6', srcA: 'W:M12_11', srcB: 'W:M12_12', rankW: 5, rankL: 6 }, { id: 'M12_19', tour: 'Petite Finale (3/4)', srcA: 'L:M12_09', srcB: 'L:M12_10', rankW: 3, rankL: 4 }, { id: 'M12_20', tour: 'GRANDE FINALE (1/2)', srcA: 'W:M12_09', srcB: 'W:M12_10', rankW: 1, rankL: 2 });
   } else if (sz === 16) {
-    nodes.push(
-      { id: 'M16_01', tour: '1/8 Finale 1', srcA: 'S01', srcB: 'S16' }, { id: 'M16_02', tour: '1/8 Finale 2', srcA: 'S08', srcB: 'S09' },
-      { id: 'M16_03', tour: '1/8 Finale 3', srcA: 'S04', srcB: 'S13' }, { id: 'M16_04', tour: '1/8 Finale 4', srcA: 'S05', srcB: 'S12' },
-      { id: 'M16_05', tour: '1/8 Finale 5', srcA: 'S03', srcB: 'S14' }, { id: 'M16_06', tour: '1/8 Finale 6', srcA: 'S06', srcB: 'S11' },
-      { id: 'M16_07', tour: '1/8 Finale 7', srcA: 'S07', srcB: 'S10' }, { id: 'M16_08', tour: '1/8 Finale 8', srcA: 'S02', srcB: 'S15' },
-      { id: 'M16_09', tour: 'Quart 1', srcA: 'W:M16_01', srcB: 'W:M16_02' }, { id: 'M16_10', tour: 'Quart Cons. 1', srcA: 'L:M16_01', srcB: 'L:M16_02' },
-      { id: 'M16_11', tour: 'Quart 2', srcA: 'W:M16_03', srcB: 'W:M16_04' }, { id: 'M16_12', tour: 'Quart Cons. 2', srcA: 'L:M16_03', srcB: 'L:M16_04' },
-      { id: 'M16_13', tour: 'Quart 3', srcA: 'W:M16_05', srcB: 'W:M16_06' }, { id: 'M16_14', tour: 'Quart Cons. 3', srcA: 'L:M16_05', srcB: 'L:M16_06' },
-      { id: 'M16_15', tour: 'Quart 4', srcA: 'W:M16_07', srcB: 'W:M16_08' }, { id: 'M16_16', tour: 'Quart Cons. 4', srcA: 'L:M16_07', srcB: 'L:M16_08' },
-      { id: 'M16_17', tour: 'Demi-Finale 1', srcA: 'W:M16_09', srcB: 'W:M16_11' }, { id: 'M16_18', tour: 'Demi Cons. 1', srcA: 'W:M16_10', srcB: 'W:M16_12' },
-      { id: 'M16_19', tour: 'Clt 5-8 (A)', srcA: 'L:M16_09', srcB: 'L:M16_11' }, { id: 'M16_20', tour: 'Clt 13-16 (A)', srcA: 'L:M16_10', srcB: 'L:M16_12' },
-      { id: 'M16_21', tour: 'Demi-Finale 2', srcA: 'W:M16_13', srcB: 'W:M16_15' }, { id: 'M16_22', tour: 'Demi Cons. 2', srcA: 'W:M16_14', srcB: 'W:M16_16' },
-      { id: 'M16_23', tour: 'Clt 5-8 (B)', srcA: 'L:M16_13', srcB: 'L:M16_15' }, { id: 'M16_24', tour: 'Clt 13-16 (B)', srcA: 'L:M16_14', srcB: 'L:M16_16' },
-      { id: 'M16_25', tour: 'Places 15 / 16', srcA: 'L:M16_20', srcB: 'L:M16_24', rankW: 15, rankL: 16 },
-      { id: 'M16_26', tour: 'Places 13 / 14', srcA: 'W:M16_20', srcB: 'W:M16_24', rankW: 13, rankL: 14 },
-      { id: 'M16_27', tour: 'Places 11 / 12', srcA: 'L:M16_18', srcB: 'L:M16_22', rankW: 11, rankL: 12 },
-      { id: 'M16_28', tour: 'Consolante (9/10)', srcA: 'W:M16_18', srcB: 'W:M16_22', rankW: 9, rankL: 10 },
-      { id: 'M16_29', tour: 'Places 7 / 8', srcA: 'L:M16_19', srcB: 'L:M16_23', rankW: 7, rankL: 8 },
-      { id: 'M16_30', tour: 'Places 5 / 6', srcA: 'W:M16_19', srcB: 'W:M16_23', rankW: 5, rankL: 6 },
-      { id: 'M16_31', tour: 'Petite Finale (3/4)', srcA: 'L:M16_17', srcB: 'L:M16_21', rankW: 3, rankL: 4 },
-      { id: 'M16_32', tour: 'GRANDE FINALE (1/2)', srcA: 'W:M16_17', srcB: 'W:M16_21', rankW: 1, rankL: 2 }
-    );
+    nodes.push({ id: 'M16_01', tour: '1/8 Finale 1', srcA: 'S01', srcB: 'S16' }, { id: 'M16_02', tour: '1/8 Finale 2', srcA: 'S08', srcB: 'S09' }, { id: 'M16_03', tour: '1/8 Finale 3', srcA: 'S04', srcB: 'S13' }, { id: 'M16_04', tour: '1/8 Finale 4', srcA: 'S05', srcB: 'S12' }, { id: 'M16_05', tour: '1/8 Finale 5', srcA: 'S03', srcB: 'S14' }, { id: 'M16_06', tour: '1/8 Finale 6', srcA: 'S06', srcB: 'S11' }, { id: 'M16_07', tour: '1/8 Finale 7', srcA: 'S07', srcB: 'S10' }, { id: 'M16_08', tour: '1/8 Finale 8', srcA: 'S02', srcB: 'S15' }, { id: 'M16_09', tour: 'Quart 1', srcA: 'W:M16_01', srcB: 'W:M16_02' }, { id: 'M16_10', tour: 'Quart Cons. 1', srcA: 'L:M16_01', srcB: 'L:M16_02' }, { id: 'M16_11', tour: 'Quart 2', srcA: 'W:M16_03', srcB: 'W:M16_04' }, { id: 'M16_12', tour: 'Quart Cons. 2', srcA: 'L:M16_03', srcB: 'L:M16_04' }, { id: 'M16_13', tour: 'Quart 3', srcA: 'W:M16_05', srcB: 'W:M16_06' }, { id: 'M16_14', tour: 'Quart Cons. 3', srcA: 'L:M16_05', srcB: 'L:M16_06' }, { id: 'M16_15', tour: 'Quart 4', srcA: 'W:M16_07', srcB: 'W:M16_08' }, { id: 'M16_16', tour: 'Quart Cons. 4', srcA: 'L:M16_07', srcB: 'L:M16_08' }, { id: 'M16_17', tour: 'Demi-Finale 1', srcA: 'W:M16_09', srcB: 'W:M16_11' }, { id: 'M16_18', tour: 'Demi Cons. 1', srcA: 'W:M16_10', srcB: 'W:M16_12' }, { id: 'M16_19', tour: 'Clt 5-8 (A)', srcA: 'L:M16_09', srcB: 'L:M16_11' }, { id: 'M16_20', tour: 'Clt 13-16 (A)', srcA: 'L:M16_10', srcB: 'L:M16_12' }, { id: 'M16_21', tour: 'Demi-Finale 2', srcA: 'W:M16_13', srcB: 'W:M16_15' }, { id: 'M16_22', tour: 'Demi Cons. 2', srcA: 'W:M16_14', srcB: 'W:M16_16' }, { id: 'M16_23', tour: 'Clt 5-8 (B)', srcA: 'L:M16_13', srcB: 'L:M16_15' }, { id: 'M16_24', tour: 'Clt 13-16 (B)', srcA: 'L:M16_14', srcB: 'L:M16_16' }, { id: 'M16_25', tour: 'Places 15 / 16', srcA: 'L:M16_20', srcB: 'L:M16_24', rankW: 15, rankL: 16 }, { id: 'M16_26', tour: 'Places 13 / 14', srcA: 'W:M16_20', srcB: 'W:M16_24', rankW: 13, rankL: 14 }, { id: 'M16_27', tour: 'Places 11 / 12', srcA: 'L:M16_18', srcB: 'L:M16_22', rankW: 11, rankL: 12 }, { id: 'M16_28', tour: 'Consolante (9/10)', srcA: 'W:M16_18', srcB: 'W:M16_22', rankW: 9, rankL: 10 }, { id: 'M16_29', tour: 'Places 7 / 8', srcA: 'L:M16_19', srcB: 'L:M16_23', rankW: 7, rankL: 8 }, { id: 'M16_30', tour: 'Places 5 / 6', srcA: 'W:M16_19', srcB: 'W:M16_23', rankW: 5, rankL: 6 }, { id: 'M16_31', tour: 'Petite Finale (3/4)', srcA: 'L:M16_17', srcB: 'L:M16_21', rankW: 3, rankL: 4 }, { id: 'M16_32', tour: 'GRANDE FINALE (1/2)', srcA: 'W:M16_17', srcB: 'W:M16_21', rankW: 1, rankL: 2 });
   }
   return { nodes, pools, addPool };
 }
@@ -575,8 +571,7 @@ function getTournamentStructure(sz) {
     nodes.push({ id: 'M14_01', tour: 'Tour 1 (Match 1)', srcA: 'S03', srcB: 'S14' }, { id: 'M14_02', tour: 'Tour 1 (Match 2)', srcA: 'S04', srcB: 'S13' }, { id: 'M14_03', tour: 'Tour 1 (Match 3)', srcA: 'S05', srcB: 'S12' }, { id: 'M14_04', tour: 'Tour 1 (Match 4)', srcA: 'S06', srcB: 'S11' }, { id: 'M14_05', tour: 'Tour 1 (Match 5)', srcA: 'S07', srcB: 'S10' }, { id: 'M14_06', tour: 'Tour 1 (Match 6)', srcA: 'S08', srcB: 'S09' });
     addPool('PA', 'Poule A (1-8)', new Array('S01', 'W:M14_02', 'W:M14_03', 'W:M14_06')); addPool('PB', 'Poule B (1-8)', new Array('S02', 'W:M14_01', 'W:M14_04', 'W:M14_05'));
     addPool('PC', 'Poule C (9-14)', new Array('L:M14_01', 'L:M14_04', 'L:M14_05')); addPool('PD', 'Poule D (9-14)', new Array('L:M14_02', 'L:M14_03', 'L:M14_06'));
-    nodes.push(...interleavePools(pools));
-    nodes.push({ id: 'M14_F13', tour: 'Places 13 / 14', srcA: 'P:PC:3', srcB: 'P:PD:3', rankW: 13, rankL: 14 }, { id: 'M14_F11', tour: 'Places 11 / 12', srcA: 'P:PC:2', srcB: 'P:PD:2', rankW: 11, rankL: 12 }, { id: 'M14_F09', tour: 'Consolante (9/10)', srcA: 'P:PC:1', srcB: 'P:PD:1', rankW: 9, rankL: 10 }, { id: 'M14_F07', tour: 'Places 7 / 8', srcA: 'P:PA:4', srcB: 'P:PB:4', rankW: 7, rankL: 8 }, { id: 'M14_F05', tour: 'Places 5 / 6', srcA: 'P:PA:3', srcB: 'P:PB:3', rankW: 5, rankL: 6 }, { id: 'M14_F03', tour: 'Petite Finale (3/4)', srcA: 'P:PA:2', srcB: 'P:PB:2', rankW: 3, rankL: 4 }, { id: 'M14_F01', tour: 'GRANDE FINALE (1/2)', srcA: 'P:PA:1', srcB: 'P:PB:1', rankW: 1, rankL: 2 });
+    nodes.push(...interleavePools(pools), { id: 'M14_F13', tour: 'Places 13 / 14', srcA: 'P:PC:3', srcB: 'P:PD:3', rankW: 13, rankL: 14 }, { id: 'M14_F11', tour: 'Places 11 / 12', srcA: 'P:PC:2', srcB: 'P:PD:2', rankW: 11, rankL: 12 }, { id: 'M14_F09', tour: 'Consolante (9/10)', srcA: 'P:PC:1', srcB: 'P:PD:1', rankW: 9, rankL: 10 }, { id: 'M14_F07', tour: 'Places 7 / 8', srcA: 'P:PA:4', srcB: 'P:PB:4', rankW: 7, rankL: 8 }, { id: 'M14_F05', tour: 'Places 5 / 6', srcA: 'P:PA:3', srcB: 'P:PB:3', rankW: 5, rankL: 6 }, { id: 'M14_F03', tour: 'Petite Finale (3/4)', srcA: 'P:PA:2', srcB: 'P:PB:2', rankW: 3, rankL: 4 }, { id: 'M14_F01', tour: 'GRANDE FINALE (1/2)', srcA: 'P:PA:1', srcB: 'P:PB:1', rankW: 1, rankL: 2 });
   } else if (sz === 5) {
     addPool('PA', 'Poule Unique (5 éq.)', seeds); nodes.push(...interleavePools(pools));
   } else if (new Array(6, 7, 10, 11).includes(sz)) {
@@ -585,16 +580,16 @@ function getTournamentStructure(sz) {
     for (let r = maxR; r >= 1; r--) { const pW = (r - 1) * 2 + 1; nodes.push({ id: `MF_${r}`, tour: r === 1 ? 'GRANDE FINALE (1/2)' : `Places ${pW} / ${pW + 1}`, srcA: `P:PA:${r}`, srcB: `P:PB:${r}`, rankW: pW, rankL: pW + 1 }); }
   } else if (new Array(9, 13, 15).includes(sz)) {
     const grp = distributeSerpentine(seeds, 3); addPool('PA', 'Poule A', grp.at(0)); addPool('PB', 'Poule B', grp.at(1)); addPool('PC', 'Poule C', grp.at(2));
-    const finPools = new Array(); const maxR = Math.min(grp.at(0).length, grp.at(1).length, grp.at(2).length);
-    for (let r = maxR; r >= 1; r--) { const st = (r - 1) * 3 + 1; const fp = { id: `PF${r}`, name: r === 1 ? 'Poule Finale (1-3)' : `Poule Clt (${st}-${st + 2})`, members: new Array(`P:PA:${r}`, `P:PB:${r}`, `P:PC:${r}`) }; pools.push(fp); finPools.push(fp); }
+    const finPools = new Array(), maxR = Math.min(grp.at(0).length, grp.at(1).length, grp.at(2).length);
+    for (let r = maxR; r >= 1; r--) { const st = (r - 1) * 3 + 1, fp = { id: `PF${r}`, name: r === 1 ? 'Poule Finale (1-3)' : `Poule Clt (${st}-${st + 2})`, members: new Array(`P:PA:${r}`, `P:PB:${r}`, `P:PC:${r}`) }; pools.push(fp); finPools.push(fp); }
     nodes.push(...interleavePools(pools.slice(0, 3)), ...interleavePools(finPools));
   }
   return { nodes, pools };
 }
+
 function timeToMin(t) { if (!t) return 540; const p = t.split(':').map(Number); return p.at(0) * 60 + p.at(1); }
 function minToTime(m) { return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; }
 function nowTimeStr() { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
-
 let cachedPoolRanks = {};
 
 function resolveSeedToTeam(code) {
@@ -605,10 +600,7 @@ function resolveSeedToTeam(code) {
     if (!m || !m.winner) return null;
     return resolveSeedToTeam((parts.at(0) === 'W') ? (m.winner === 'A' ? m.srcA : m.srcB) : (m.winner === 'A' ? m.srcB : m.srcA));
   }
-  if (code.startsWith('P:')) {
-    const parts = code.split(':'), rk = cachedPoolRanks[parts.at(1)], idx = parseInt(parts.at(2), 10) - 1;
-    return (rk && rk.at(idx)) ? resolveSeedToTeam(rk.at(idx).code) : null;
-  }
+  if (code.startsWith('P:')) { const parts = code.split(':'), rk = cachedPoolRanks[parts.at(1)], idx = parseInt(parts.at(2), 10) - 1; return (rk && rk.at(idx)) ? resolveSeedToTeam(rk.at(idx).code) : null; }
   return null;
 }
 
@@ -622,66 +614,44 @@ function getLabelForCode(code) {
 }
 
 function finalizeSchedule() {
-  const struct = getTournamentStructure(state.size);
-  const activeCourts = state.courts.filter(c => c.active);
-  const courtFreeAt = {};
+  const struct = getTournamentStructure(state.size), activeCourts = state.courts.filter(c => c.active), courtFreeAt = {}, teamRestUntil = {}, nowMin = timeToMin(nowTimeStr());
   activeCourts.forEach(c => { courtFreeAt[c.id] = Math.max(timeToMin(state.startTime), timeToMin(c.open)); });
-  const teamRestUntil = {};
-  const nowMin = timeToMin(nowTimeStr());
-
   struct.nodes.forEach(node => {
     if (!state.matches[node.id]) state.matches[node.id] = { ...node, format: state.defaultFormat, forcedCourt: 'AUTO', start: '', end: '', scoreA: '', scoreB: '', winner: '', wo: 'NONE', waiver: false };
     Object.assign(state.matches[node.id], { tour: node.tour, srcA: node.srcA, srcB: node.srcB, poolId: node.poolId, rankW: node.rankW, rankL: node.rankL });
   });
-
   cachedPoolRanks = {};
   struct.pools.forEach(p => {
-    const pMatches = struct.nodes.filter(n => n.poolId === p.id).map(n => state.matches[n.id]);
-    const allDone = pMatches.every(m => m && (m.end || m.wo !== 'NONE'));
-    const rk = computePoolRanking(p.id, p.members, pMatches);
+    const pMatches = struct.nodes.filter(n => n.poolId === p.id).map(n => state.matches[n.id]), allDone = pMatches.every(m => m && (m.end || m.wo !== 'NONE')), rk = computePoolRanking(p.id, p.members, pMatches);
     if (allDone || !p.id.startsWith('PF')) cachedPoolRanks[p.id] = rk;
     p.liveRanking = rk; p.allDone = allDone;
   });
-
   struct.nodes.forEach(node => {
-    const m = state.matches[node.id], fmt = state.formats[m.format] || state.formats['D2'];
-    const tA = resolveSeedToTeam(m.srcA), tB = resolveSeedToTeam(m.srcB);
-    const idA = tA ? tA.id : null, idB = tB ? tB.id : null;
+    const m = state.matches[node.id], fmt = state.formats[m.format] || state.formats['D2'], tA = resolveSeedToTeam(m.srcA), tB = resolveSeedToTeam(m.srcB);
     if (m.end || m.wo !== 'NONE' || m.start) {
       const realEnd = m.end ? timeToMin(m.end) : (m.start ? Math.max(nowMin + 5, timeToMin(m.start) + fmt.dur) : nowMin);
       m.estStartMin = m.start ? timeToMin(m.start) : realEnd;
-      if (idA) teamRestUntil[idA] = realEnd + fmt.rest;
-      if (idB) teamRestUntil[idB] = realEnd + fmt.rest;
+      if (tA) teamRestUntil[tA.id] = realEnd + fmt.rest; if (tB) teamRestUntil[tB.id] = realEnd + fmt.rest;
       if (m.court && courtFreeAt[m.court]) courtFreeAt[m.court] = Math.max(courtFreeAt[m.court], realEnd);
     }
   });
-
   const pending = struct.nodes.map((n, idx) => ({ m: state.matches[n.id], order: idx })).filter(x => !x.m.end && x.m.wo === 'NONE' && !x.m.start);
   while (pending.length > 0) {
     let bestIdx = 0, bestScore = 999999, chosenCourt = activeCourts.at(0) || { id: 1, name: 'Terrain 1' }, chosenStart = 999999;
     pending.forEach((item, idx) => {
-      const m = item.m, tA = resolveSeedToTeam(m.srcA), tB = resolveSeedToTeam(m.srcB);
-      const idA = tA ? tA.id : null, idB = tB ? tB.id : null, known = !!(idA && idB);
-      const restEnd = Math.max(idA ? (teamRestUntil[idA] || 0) : 0, idB ? (teamRestUntil[idB] || 0) : 0);
-      m.restEndMin = restEnd;
+      const m = item.m, tA = resolveSeedToTeam(m.srcA), tB = resolveSeedToTeam(m.srcB), known = !!(tA && tB);
+      const restEnd = Math.max(tA ? (teamRestUntil[tA.id] || 0) : 0, tB ? (teamRestUntil[tB.id] || 0) : 0); m.restEndMin = restEnd;
       let cObj = (m.forcedCourt && m.forcedCourt !== 'AUTO') ? (state.courts.find(c => c.id === Number(m.forcedCourt)) || chosenCourt) : chosenCourt;
-      if (!m.forcedCourt || m.forcedCourt === 'AUTO') {
-        let minC = 999999; activeCourts.forEach(c => { if (courtFreeAt[c.id] < minC) { minC = courtFreeAt[c.id]; cObj = c; } });
-      }
-      const cFree = courtFreeAt[cObj.id] || timeToMin(state.startTime);
-      const startEst = Math.max(cFree, m.waiver ? timeToMin(state.startTime) : restEnd, timeToMin(state.startTime));
+      if (!m.forcedCourt || m.forcedCourt === 'AUTO') { let minC = 999999; activeCourts.forEach(c => { if (courtFreeAt[c.id] < minC) { minC = courtFreeAt[c.id]; cObj = c; } }); }
+      const cFree = courtFreeAt[cObj.id] || timeToMin(state.startTime), startEst = Math.max(cFree, m.waiver ? timeToMin(state.startTime) : restEnd, timeToMin(state.startTime));
       const prio = startEst + (known ? 0 : 120) + item.order * 0.01;
       if (prio < bestScore) { bestScore = prio; bestIdx = idx; chosenCourt = cObj; chosenStart = startEst; }
     });
-    const picked = pending.splice(bestIdx, 1).at(0).m;
-    const fmt = state.formats[picked.format] || state.formats['D2'];
-    const tA = resolveSeedToTeam(picked.srcA), tB = resolveSeedToTeam(picked.srcB);
-    const cFree = courtFreeAt[chosenCourt.id] || timeToMin(state.startTime);
+    const picked = pending.splice(bestIdx, 1).at(0).m, fmt = state.formats[picked.format] || state.formats['D2'], tA = resolveSeedToTeam(picked.srcA), tB = resolveSeedToTeam(picked.srcB), cFree = courtFreeAt[chosenCourt.id] || timeToMin(state.startTime);
     picked.estStartMin = chosenStart; picked.estTime = minToTime(chosenStart); picked.court = chosenCourt.id; picked.courtName = chosenCourt.name;
     picked.isResting = (!picked.waiver && tA && tB && picked.restEndMin > nowMin && picked.restEndMin > cFree);
     courtFreeAt[chosenCourt.id] = chosenStart + fmt.dur;
-    if (tA) teamRestUntil[tA.id] = chosenStart + fmt.dur + fmt.rest;
-    if (tB) teamRestUntil[tB.id] = chosenStart + fmt.dur + fmt.rest;
+    if (tA) teamRestUntil[tA.id] = chosenStart + fmt.dur + fmt.rest; if (tB) teamRestUntil[tB.id] = chosenStart + fmt.dur + fmt.rest;
   }
   return struct;
 }
@@ -692,9 +662,16 @@ function sendCourtCall(matchId, channel) {
   if (channel === 'WA') {
     const num = tels.length > 0 ? tels.at(0).replace(/^0/, '33') : '';
     window.open(num ? `https://wa.me{num}?text=${msg}` : `https://wa.me{msg}`, '_blank');
-  } else {
-    window.location.href = `sms:${tels.join(',')}?body=${msg}`;
-  }
+  } else { window.location.href = `sms:${tels.join(',')}?body=${msg}`; }
+}
+
+function getLiveTimerBadge(m) {
+  if (!m.start || m.end || m.wo !== 'NONE') return '';
+  const elapsed = Math.max(0, timeToMin(nowTimeStr()) - timeToMin(m.start));
+  const maxDur = (state.formats[m.format] || state.formats['D2']).dur;
+  if (elapsed <= 5) return `<span class="pill pill-rest">🔥 Échauffement (${5 - elapsed}m)</span>`;
+  if (elapsed >= maxDur) return `<span class="pill pill-danger">⏱️ ${elapsed}m / ${maxDur}m (Dépassement)</span>`;
+  return `<span class="pill pill-live">⏱️ ${elapsed} min / ${maxDur}m</span>`;
 }
 
 function renderDirect() {
@@ -705,44 +682,35 @@ function renderDirect() {
         <span>📊 ${p.name}</span>
         <span class="pill ${p.allDone ? 'pill-done' : 'pill-live'}">${p.allDone ? 'Terminée' : 'En cours'}</span>
       </div>
-      <table>
-        <thead><tr><th>#</th><th>Paire</th><th>J</th><th>Pts</th><th>Sets</th><th>Jeux</th></tr></thead>
-        <tbody>${p.liveRanking.map((r, i) => `
-          <tr><td><strong>${i + 1}</strong></td><td>${getLabelForCode(r.code)}</td><td>${r.played}</td><td><strong>${r.pts}</strong></td><td>${r.setsDiff > 0 ? '+' + r.setsDiff : r.setsDiff}</td><td>${r.gamesDiff > 0 ? '+' + r.gamesDiff : r.gamesDiff}</td></tr>`).join('')}
-        </tbody>
-      </table>
+      <table><thead><tr><th>#</th><th>Paire</th><th>J</th><th>Pts</th><th>Sets</th><th>Jeux</th></tr></thead>
+      <tbody>${p.liveRanking.map((r, i) => `<tr><td><strong>${i + 1}</strong></td><td>${getLabelForCode(r.code)}</td><td>${r.played}</td><td><strong>${r.pts}</strong></td><td>${r.setsDiff > 0 ? '+' + r.setsDiff : r.setsDiff}</td><td>${r.gamesDiff > 0 ? '+' + r.gamesDiff : r.gamesDiff}</td></tr>`).join('')}</tbody></table>
     </div>`).join('');
 
   const filter = document.getElementById('filterDirect').value, filterC = document.getElementById('filterCourt').value;
-  const list = struct.nodes.map(n => state.matches[n.id]);
-  list.sort((a, b) => {
+  const list = struct.nodes.map(n => state.matches[n.id]).sort((a, b) => {
     const rankA = (a.end || a.wo !== 'NONE') ? 90000 : (a.start ? 100 : (a.estStartMin + (resolveSeedToTeam(a.srcA) && resolveSeedToTeam(a.srcB) ? 0 : 10000)));
     const rankB = (b.end || b.wo !== 'NONE') ? 90000 : (b.start ? 100 : (b.estStartMin + (resolveSeedToTeam(b.srcA) && resolveSeedToTeam(b.srcB) ? 0 : 10000)));
     return rankA - rankB || (a.court || 9) - (b.court || 9);
   });
 
-  const container = document.getElementById('matchesList');
-  container.innerHTML = '';
+  const container = document.getElementById('matchesList'); container.innerHTML = '';
   list.forEach(m => {
     const isDone = !!(m.end || m.wo !== 'NONE');
-    if (filter === 'TODO' && isDone) return;
-    if (filter === 'DONE' && !isDone) return;
+    if ((filter === 'TODO' && isDone) || (filter === 'DONE' && !isDone)) return;
     if (filterC !== 'ALL' && String(m.court) !== filterC) return;
 
-    const nameA = getLabelForCode(m.srcA), nameB = getLabelForCode(m.srcB);
-    const known = !!(resolveSeedToTeam(m.srcA) && resolveSeedToTeam(m.srcB));
+    const nameA = getLabelForCode(m.srcA), nameB = getLabelForCode(m.srcB), known = !!(resolveSeedToTeam(m.srcA) && resolveSeedToTeam(m.srcB));
     let cardCls = 'match-card', pill = '';
     if (isDone) { cardCls += ' status-done'; pill = `<span class="pill pill-done">${m.wo !== 'NONE' ? m.wo : 'Terminé ' + (m.end || '')}</span>`; }
-    else if (m.start) { cardCls += ' status-live'; pill = `<span class="pill pill-live">🔵 En cours (${m.start})</span>`; }
+    else if (m.start) { cardCls += ' status-live'; pill = `${getLiveTimerBadge(m)} <span class="pill pill-live">🔵 ${m.start}</span>`; }
     else if (!known) { pill = `<span class="pill pill-done">⏳ En attente qualifiés</span>`; }
     else if (m.isResting) { cardCls += ' status-rest'; pill = `<span class="pill pill-rest">🟠 Repos jusqu'à ${minToTime(m.restEndMin)}</span>`; }
     else { cardCls += ' status-ready'; pill = `<span class="pill pill-ready">🟢 PRÊT</span>`; }
 
-    const lockIcon = (m.forcedCourt && m.forcedCourt !== 'AUTO') ? '📌 ' : '';
-    const scoreTxt = (m.scoreA || m.scoreB) ? ` • Score: ${m.scoreA} - ${m.scoreB}` : '';
+    const lockIcon = (m.forcedCourt && m.forcedCourt !== 'AUTO') ? '📌 ' : '', scoreTxt = (m.scoreA || m.scoreB) ? ` • Score: ${m.scoreA} - ${m.scoreB}` : '';
     container.innerHTML += `
       <div class="${cardCls}">
-        <div class="match-header"><span>🕒 ${m.start ? 'Début ' + m.start : 'Prévu ' + (m.estTime || '--:--')} • ${lockIcon}${m.courtName || 'Terrain 1'} (${m.format})</span>${pill}</div>
+        <div class="match-header"><span>🕒 ${m.start ? 'Début ' + m.start : 'Prévu ' + (m.estTime || '--:--')} • ${lockIcon}${m.courtName || 'Terrain 1'} (${m.format})</span><div>${pill}</div></div>
         <div style="font-size:0.78rem; color:var(--primary); font-weight:700;">${m.tour}${scoreTxt}</div>
         <div class="match-teams">${nameA} <span style="color:var(--muted); font-weight:400;">vs</span> ${nameB}</div>
         <div class="match-actions no-tv no-print">
@@ -787,8 +755,7 @@ function saveMatchModal() {
 function formatLicences(t) {
   if (!t) return '-';
   const l1 = (t.p1.lic || '').trim(), l2 = (t.p2.lic || '').trim();
-  if (l1 && l2) return `${l1} / ${l2}`;
-  return l1 || l2 || '-';
+  return (l1 && l2) ? `${l1} / ${l2}` : (l1 || l2 || '-');
 }
 
 function renderWhere() {
@@ -857,8 +824,7 @@ function getRankingData() {
 
 function renderRanking() {
   document.getElementById('rankingBody').innerHTML = getRankingData().map(r => `<tr><td><strong>${r.place === 1 ? '🥇 1er' : r.place === 2 ? '🥈 2e' : r.place === 3 ? '🥉 3e' : r.place + 'e'}</strong></td><td><strong>${r.name}</strong></td><td style="font-size:0.76rem; color:var(--muted);">${r.licences}</td><td style="font-size:0.76rem; color:var(--muted);">${r.note}</td><td><span class="pill pill-ready">${r.pts} pts</span></td></tr>`).join('');
-  const struct = finalizeSchedule();
-  let html = '';
+  const struct = finalizeSchedule(); let html = '';
   if (struct.pools.length > 0) {
     html += struct.pools.map(p => {
       const pMatches = struct.nodes.filter(n => n.poolId === p.id).map(n => state.matches[n.id]);
@@ -873,10 +839,7 @@ function renderRanking() {
   }
   document.getElementById('bracketsVisualBox').innerHTML = html;
 }
-function changeTubes(delta) {
-  state.tubes = Math.max(0, (state.tubes || 0) + delta);
-  saveState(); renderCaisse();
-}
+function changeTubes(delta) { state.tubes = Math.max(0, (state.tubes || 0) + delta); saveState(); renderCaisse(); }
 
 function togglePlayerClub(teamIdx, pKey) {
   const p = state.teams.at(teamIdx)[pKey];
@@ -885,103 +848,79 @@ function togglePlayerClub(teamIdx, pKey) {
   saveState(); renderAll();
 }
 
-function togglePlayerPaid(teamIdx, pKey) {
-  const p = state.teams.at(teamIdx)[pKey];
-  p.paid = !p.paid;
-  saveState(); renderCaisse();
-}
+function togglePlayerPaid(teamIdx, pKey) { state.teams.at(teamIdx)[pKey].paid = !state.teams.at(teamIdx)[pKey].paid; saveState(); renderCaisse(); }
 
 function payFullPair(teamIdx) {
-  const t = state.teams.at(teamIdx);
-  t.p1.paid = true; t.p2.paid = true;
+  const t = state.teams.at(teamIdx); t.p1.paid = true; t.p2.paid = true;
   if (!t.p1.amount) t.p1.amount = t.p1.club ? (Number(state.feeClub) || 15) : (Number(state.fee) || 20);
   if (!t.p2.amount) t.p2.amount = t.p2.club ? (Number(state.feeClub) || 15) : (Number(state.fee) || 20);
   saveState(); renderCaisse();
 }
 
-function updatePlayerPay(teamIdx, pKey, field, val) {
-  const p = state.teams.at(teamIdx)[pKey];
-  p[field] = (field === 'amount') ? (Number(val) || 0) : val;
-  saveState(); renderCaisse();
-}
+function updatePlayerPay(teamIdx, pKey, field, val) { const p = state.teams.at(teamIdx)[pKey]; p[field] = (field === 'amount') ? (Number(val) || 0) : val; saveState(); renderCaisse(); }
 
 function renderCaisse() {
   document.getElementById('tubesCount').textContent = state.tubes || 0;
   let totalPaid = 0, totalCB = 0, totalEsp = 0, totalOnline = 0, expectedTotal = 0;
   const activeTeams = state.teams.slice(0, state.size);
-
   activeTeams.forEach(t => {
     new Array(t.p1, t.p2).forEach(p => {
       const due = Number(p.amount) || (p.club ? (Number(state.feeClub) || 15) : (Number(state.fee) || 20));
       expectedTotal += due;
-      if (p.paid) {
-        totalPaid += due;
-        if (p.mode === 'CB') totalCB += due;
-        else if (p.mode === 'Espèces') totalEsp += due;
-        else totalOnline += due;
-      }
+      if (p.paid) { totalPaid += due; if (p.mode === 'CB') totalCB += due; else if (p.mode === 'Espèces') totalEsp += due; else totalOnline += due; }
     });
   });
-
   const reste = Math.max(0, expectedTotal - totalPaid);
   document.getElementById('caisseKpis').innerHTML = `
     <div class="kpi-box"><div class="kpi-val" style="color:var(--success);">${totalPaid} €</div><div class="kpi-lbl">Encaissé / ${expectedTotal} €</div></div>
     <div class="kpi-box"><div class="kpi-val" style="color:${reste > 0 ? 'var(--danger)' : 'var(--muted)'};">${reste} €</div><div class="kpi-lbl">Reste à encaisser</div></div>
     <div class="kpi-box"><div class="kpi-val" style="font-size:0.82rem;">CB: ${totalCB}€<br>Esp: ${totalEsp}€</div><div class="kpi-lbl">En ligne: ${totalOnline}€</div></div>`;
-
   document.getElementById('caisseTeamsList').innerHTML = activeTeams.map((t, idx) => {
-    const bothPaid = t.p1.paid && t.p2.paid;
-    const pairTotal = (Number(t.p1.amount) || 0) + (Number(t.p2.amount) || 0);
-    const renderPlayerRow = (pKey, pObj) => `
-      <div style="display:flex; align-items:center; gap:5px; margin-top:6px; flex-wrap:wrap;">
-        <button class="btn btn-sm no-print ${pObj.paid ? 'btn-success' : 'btn-outline'}" style="min-width:78px;" onclick="togglePlayerPaid(${idx}, '${pKey}')">${pObj.paid ? '✅ Payé' : '⏳ Impayé'}</button>
-        <button class="btn btn-sm no-print ${pObj.club ? 'btn-primary' : 'btn-outline'}" style="min-width:54px;" onclick="togglePlayerClub(${idx}, '${pKey}')">${pObj.club ? '🏠 Club' : '🌐 Ext.'}</button>
-        <span style="font-size:0.78rem; font-weight:600; min-width:85px;">${pObj.name || pKey.toUpperCase()}</span>
-        <input type="number" value="${pObj.amount}" style="width:56px; padding:5px;" onchange="updatePlayerPay(${idx}, '${pKey}', 'amount', this.value)">
-        <select style="width:80px; padding:5px; font-size:0.8rem;" onchange="updatePlayerPay(${idx}, '${pKey}', 'mode', this.value)">
-          <option value="CB" ${pObj.mode === 'CB' ? 'selected' : ''}>CB</option>
-          <option value="Espèces" ${pObj.mode === 'Espèces' ? 'selected' : ''}>Espèces</option>
-          <option value="En ligne" ${pObj.mode === 'En ligne' ? 'selected' : ''}>En ligne</option>
-        </select>
-      </div>`;
-    return `<div class="card" style="padding:10px 12px; margin-bottom:8px; border-left:4px solid ${bothPaid ? 'var(--success)' : 'var(--warning)'};">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <strong style="font-size:0.9rem; color:var(--primary);">${getTeamName(t)}</strong>
-        ${!bothPaid ? `<button class="btn btn-primary btn-sm no-print" onclick="payFullPair(${idx})">Tout régler (${pairTotal}€)</button>` : `<span class="pill pill-ready">Soldé (${pairTotal}€)</span>`}
-      </div>
-      ${renderPlayerRow('p1', t.p1)}
-      ${renderPlayerRow('p2', t.p2)}
+    const bothPaid = t.p1.paid && t.p2.paid, pairTotal = (Number(t.p1.amount) || 0) + (Number(t.p2.amount) || 0);
+    const renderPlayerRow = (pKey, pObj) => `<div style="display:flex; align-items:center; gap:5px; margin-top:6px; flex-wrap:wrap;">
+      <button class="btn btn-sm no-print ${pObj.paid ? 'btn-success' : 'btn-outline'}" style="min-width:78px;" onclick="togglePlayerPaid(${idx}, '${pKey}')">${pObj.paid ? '✅ Payé' : '⏳ Impayé'}</button>
+      <button class="btn btn-sm no-print ${pObj.club ? 'btn-primary' : 'btn-outline'}" style="min-width:54px;" onclick="togglePlayerClub(${idx}, '${pKey}')">${pObj.club ? '🏠 Club' : '🌐 Ext.'}</button>
+      <span style="font-size:0.78rem; font-weight:600; min-width:85px;">${pObj.name || pKey.toUpperCase()}</span>
+      <input type="number" value="${pObj.amount}" style="width:56px; padding:5px;" onchange="updatePlayerPay(${idx}, '${pKey}', 'amount', this.value)">
+      <select style="width:80px; padding:5px; font-size:0.8rem;" onchange="updatePlayerPay(${idx}, '${pKey}', 'mode', this.value)"><option value="CB" ${pObj.mode === 'CB' ? 'selected' : ''}>CB</option><option value="Espèces" ${pObj.mode === 'Espèces' ? 'selected' : ''}>Espèces</option><option value="En ligne" ${pObj.mode === 'En ligne' ? 'selected' : ''}>En ligne</option></select>
     </div>`;
+    return `<div class="card" style="padding:10px 12px; margin-bottom:8px; border-left:4px solid ${bothPaid ? 'var(--success)' : 'var(--warning)'};"><div style="display:flex; justify-content:space-between; align-items:center;"><strong style="font-size:0.9rem; color:var(--primary);">${getTeamName(t)}</strong>${!bothPaid ? `<button class="btn btn-primary btn-sm no-print" onclick="payFullPair(${idx})">Tout régler (${pairTotal}€)</button>` : `<span class="pill pill-ready">Soldé (${pairTotal}€)</span>`}</div>${renderPlayerRow('p1', t.p1)}${renderPlayerRow('p2', t.p2)}</div>`;
   }).join('');
 }
+
+function getArchives() { return JSON.parse(localStorage.getItem('jap_padel_archives') || '[]'); }
+function openArchivesModal() { renderArchivesList(); document.getElementById('archivesModal').classList.add('open'); }
+function saveCurrentToArchive() {
+  const list = getArchives();
+  list.unshift({ savedAt: nowTimeStr(), label: `${state.name || 'Tournoi'} (${state.date || ''} • ${state.cat} ${state.size}éq)`, data: JSON.parse(JSON.stringify(state)) });
+  if (list.length > 10) list.pop();
+  localStorage.setItem('jap_padel_archives', JSON.stringify(list));
+  renderArchivesList(); renderAll(); alert('✅ Tournoi archivé en mémoire !');
+}
+function loadFromArchive(idx) {
+  const item = getArchives().at(idx);
+  if (item && confirm(`Charger "${item.label}" ?`)) { state = item.data; saveState(); document.getElementById('archivesModal').classList.remove('open'); renderAll(); }
+}
+function deleteArchive(idx) { const list = getArchives(); list.splice(idx, 1); localStorage.setItem('jap_padel_archives', JSON.stringify(list)); renderArchivesList(); renderAll(); }
+function renderArchivesList() {
+  const list = getArchives();
+  document.getElementById('archivesList').innerHTML = list.length ? list.map((a, i) => `<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:6px; border-bottom:1px solid #e2e8f0; font-size:0.8rem;"><span><strong>${a.label}</strong></span><div style="display:flex; gap:4px;"><button class="btn btn-primary btn-sm" onclick="loadFromArchive(${i})">Ouvrir</button><button class="btn btn-danger btn-sm" onclick="deleteArchive(${i})">🗑️</button></div></div>`).join('') : '<p style="font-size:0.8rem; color:var(--muted);">Aucune archive enregistrée.</p>';
+}
+
 function openTransferModal() {
-  const jsonStr = JSON.stringify(state);
-  const encoded = btoa(unescape(encodeURIComponent(jsonStr)));
+  const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
   const fullUrl = `${window.location.origin}${window.location.pathname}#data=${encoded}`;
   document.getElementById('transferUrlInput').value = fullUrl;
   const qrBox = document.getElementById('qrBox');
-  if (fullUrl.length <= 2900) {
-    qrBox.innerHTML = `<img src="https://qrserver.com{encodeURIComponent(fullUrl)}" alt="QR Code Tournoi" style="border:6px solid #fff; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,0.12);">`;
-  } else {
-    qrBox.innerHTML = `<div style="padding:12px; background:#fef3c7; color:#92400e; border-radius:8px; font-size:0.8rem;">Tournoi volumineux : utilisez le bouton <strong>Copier le lien</strong> ci-dessous pour l'envoyer par WhatsApp ou Mail !</div>`;
-  }
+  qrBox.innerHTML = (fullUrl.length <= 2900) ? `<img src="https://qrserver.com{encodeURIComponent(fullUrl)}" alt="QR Code" style="border:6px solid #fff; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,0.12);">` : `<div style="padding:12px; background:#fef3c7; color:#92400e; border-radius:8px; font-size:0.8rem;">Tournoi volumineux : cliquez sur <strong>Copier le lien</strong> ci-dessous pour l'envoyer sur l'autre appareil !</div>`;
   document.getElementById('transferModal').classList.add('open');
 }
-
-function copyTransferUrl() {
-  const inp = document.getElementById('transferUrlInput');
-  inp.select();
-  navigator.clipboard.writeText(inp.value).then(() => alert('✅ Lien de transfert copié ! Collez-le dans WhatsApp ou Mail pour l\'ouvrir sur l\'autre appareil.'));
-}
-
-function printFullReportPDF() {
-  switchTab('ranking', document.querySelectorAll('nav.bottom-nav button').item(3));
-  setTimeout(() => window.print(), 200);
-}
+function copyTransferUrl() { const inp = document.getElementById('transferUrlInput'); inp.select(); navigator.clipboard.writeText(inp.value).then(() => alert('✅ Lien copié ! Collez-le dans WhatsApp ou Mail sur l\'autre appareil.')); }
+function printFullReportPDF() { switchTab('ranking', document.querySelectorAll('nav.bottom-nav button').item(3)); setTimeout(() => window.print(), 200); }
 
 function openPrintPopup(title, bodyHtml) {
   const w = window.open('', '_blank');
-  w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>${title}</title><style>body{font-family:Arial,sans-serif;font-size:12px;color:#111;margin:18px;}h1{font-size:16px;color:#0f4c81;margin:0 0 4px 0;}table{width:100%;border-collapse:collapse;margin-top:10px;}th,td{border:1px solid #94a3b8;padding:6px;text-align:left;}th{background:#f1f5f9;}.box{border:1.5px solid #0f4c81;border-radius:8px;padding:12px;margin-bottom:14px;page-break-inside:avoid;}.chk{display:inline-block;width:13px;height:13px;border:1.5px solid #111;margin-right:5px;vertical-align:middle;text-align:center;line-height:12px;font-weight:bold;}</style></head><body>${bodyHtml}<script>window.onload=function(){window.print();};<\/script></body></html>`);
+  w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>${title}</title><style>body{font-family:Arial,sans-serif;font-size:12px;color:#111;margin:18px;}h1{font-size:16px;color:#0f4c81;margin:0 0 6px 0;}table{width:100%;border-collapse:collapse;margin-top:8px;}th,td{border:1px solid #94a3b8;padding:6px;text-align:left;}th{background:#f1f5f9;}.box{border:1.5px solid #0f4c81;border-radius:8px;padding:14px;margin-bottom:14px;page-break-inside:avoid;}.chk{display:inline-block;width:13px;height:13px;border:1.5px solid #111;margin-right:5px;vertical-align:middle;text-align:center;line-height:12px;font-weight:bold;}</style></head><body>${bodyHtml}<script>window.onload=function(){window.print();};<\/script></body></html>`);
   w.document.close();
 }
 
@@ -999,73 +938,81 @@ function printDerogationsPDF() {
   state.teams.slice(0, state.size).forEach((t, idx) => {
     new Array(t.p1, t.p2).forEach(p => {
       const isMin = !!p.minor, isAdultCat = state.genre !== 'Jeunes';
-      cards.push(`<div class="box">
-        <div style="display:flex;justify-content:space-between;border-bottom:1px solid #cbd5e1;padding-bottom:5px;margin-bottom:8px;">
-          <strong style="color:#0f4c81;font-size:13px;">📝 DÉROGATION TEMPS DE REPOS & AUTORISATION FFT PADEL</strong>
-          <span>Tournoi : <strong>${state.name || ''}</strong> (${state.cat} ${state.genre}) • Date : <strong>${dateFr}</strong></span>
-        </div>
-        <div style="margin-bottom:8px;">Paire n°${idx + 1} (${getTeamName(t)}) • Joueur(se) : <strong>${p.name || '____________________'}</strong> • N° Licence FFT : <strong>${p.lic || '______________'}</strong></div>
-        <div style="margin-bottom:6px;"><span class="chk">X</span> <strong>Dérogation temps de repos réglementaire (Règlements Sportifs FFT) :</strong> Je déclare accepter expressément de disputer ma prochaine partie avant l'expiration du délai de récupération réglementaire prévu entre deux rencontres.</div>
-        <div style="margin-bottom:6px;"><span class="chk">${isMin ? 'X' : ''}</span> <strong>Joueur Mineur — Signature du Représentant Légal :</strong> Joueur mineur représenté par M./Mme <strong>${p.repLegal || '____________________________________'}</strong> (Père / Mère / Tuteur légal), qui autorise et signe la présente dérogation.</div>
-        ${isMin && isAdultCat ? `<div style="margin-bottom:6px;"><span class="chk">${p.medCert ? 'X' : ''}</span> <strong>Participation d'un mineur en épreuve Senior/Adultes :</strong> Certificat médical de non-contre-indication / attestation réglementaire FFT et autorisation parentale présentés au Juge-Arbitre.</div>` : ''}
-        <div style="display:flex;justify-content:space-between;margin-top:12px;padding-top:6px;border-top:1px dashed #94a3b8;">
-          <span>Fait à ____________________, le ${dateFr}</span>
-          <span>Signature du joueur (ou du représentant légal si mineur) : ________________________</span>
-        </div>
+      cards.push(`<div class="box" style="page-break-after:always; padding:22px; font-size:14px; line-height:1.55;">
+        <div style="border-bottom:2px solid #0f4c81; padding-bottom:10px; margin-bottom:16px; text-align:center;"><strong style="color:#0f4c81; font-size:17px;">📝 DÉROGATION TEMPS DE REPOS & AUTORISATION FFT PADEL</strong><br><span>Tournoi : <strong>${state.name || ''}</strong> (${state.cat} ${state.genre}) • Date : <strong>${dateFr}</strong></span></div>
+        <div style="margin-bottom:16px; background:#f8fafc; padding:10px; border-radius:6px;">Paire n°${idx + 1} (${getTeamName(t)})<br>Joueur(se) : <strong>${p.name || '________________________'}</strong> • N° Licence FFT : <strong>${p.lic || '__________________'}</strong></div>
+        <div style="margin-bottom:14px;"><span class="chk">X</span> <strong>Dérogation temps de repos réglementaire (Règlements Sportifs FFT) :</strong> Je déclare accepter expressément de disputer ma prochaine partie avant l'expiration du délai de récupération réglementaire prévu entre deux rencontres.</div>
+        <div style="margin-bottom:14px;"><span class="chk">${isMin ? 'X' : ''}</span> <strong>Joueur Mineur — Signature du Représentant Légal :</strong> Joueur mineur représenté par M./Mme <strong>${p.repLegal || '____________________________________'}</strong> (Père / Mère / Tuteur légal), qui autorise et signe la présente dérogation.</div>
+        ${isMin && isAdultCat ? `<div style="margin-bottom:14px;"><span class="chk">${p.medCert ? 'X' : ''}</span> <strong>Participation d'un mineur en épreuve Senior/Adultes :</strong> Certificat médical de non-contre-indication / attestation réglementaire FFT et autorisation parentale présentés au Juge-Arbitre.</div>` : ''}
+        <div style="margin-top:36px; padding-top:14px; border-top:1px dashed #94a3b8;"><div style="margin-bottom:18px;">Fait à ____________________________, le <strong>${dateFr}</strong></div><div><strong>Signature du joueur (ou du représentant légal si mineur) :</strong><br><br><br>____________________________________________________</div></div>
       </div>`);
     });
   });
+  const last = cards.pop(); if (last) cards.push(last.replace('page-break-after:always;', ''));
   openPrintPopup('Dérogations FFT Padel', cards.join(''));
+}
+
+function printPoolGridsPDF() {
+  const struct = finalizeSchedule(), dateFr = state.date ? state.date.split('-').reverse().join('/') : '';
+  if (!struct.pools.length) { alert('Ce format est un tableau à élimination directe (pas de poules). Utilisez Bilan & Arbres PDF.'); return; }
+  const grids = struct.pools.map(p => {
+    const heads = p.members.map(m => `<th style="text-align:center;">${getLabelForCode(m)}</th>`).join('');
+    const rows = p.members.map((rowM, rI) => {
+      const cells = p.members.map((colM, cI) => {
+        if (rI === cI) return `<td style="background:#cbd5e1;"></td>`;
+        const match = struct.nodes.map(n => state.matches[n.id]).find(x => x && x.poolId === p.id && ((x.srcA === rowM && x.srcB === colM) || (x.srcA === colM && x.srcB === rowM)));
+        const sc = (match && match.winner) ? (match.srcA === rowM ? `${match.scoreA} / ${match.scoreB}` : `${match.scoreB} / ${match.scoreA}`) : '';
+        return `<td style="height:36px; text-align:center;">${sc}</td>`;
+      }).join('');
+      return `<tr><th>${getLabelForCode(rowM)}</th>${cells}<th></th><th></th></tr>`;
+    }).join('');
+    return `<div class="box"><strong>📌 ${p.name}</strong><table><thead><tr><th>Paires</th>${heads}<th>Pts</th><th>Clt</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }).join('');
+  openPrintPopup('Grilles de Poules Murales', `<h1>📌 Grilles de Poules Murales — ${state.name || 'Tournoi'} (${dateFr})</h1>${grids}`);
+}
+
+function printJAPSummaryPDF() {
+  const dateFr = state.date ? state.date.split('-').reverse().join('/') : '____/____/20__';
+  const rk = getRankingData(), active = state.teams.slice(0, state.size);
+  let clubCnt = 0, extCnt = 0, encaisse = 0;
+  active.forEach(t => new Array(t.p1, t.p2).forEach(p => { if (p.club) clubCnt++; else extCnt++; if (p.paid) encaisse += (Number(p.amount) || 0); }));
+  const incidents = Object.values(state.matches).filter(m => m.wo && m.wo !== 'NONE').map(m => `${m.tour} : ${m.wo}`).join(' • ') || 'Aucun incident ni forfait signalé.';
+  const podiumHtml = rk.slice(0, 4).map(r => `<tr><td><strong>${r.place}e</strong></td><td>${r.name}</td><td>${r.licences}</td><td>${r.pts} pts</td></tr>`).join('');
+  openPrintPopup('Synthèse Officielle JAP', `<h1>📊 COMPTE-RENDU OFFICIEL JUGE-ARBITRE PADEL</h1><p>Tournoi : <strong>${state.name || ''}</strong> • Date : <strong>${dateFr}</strong> • Catégorie : <strong>${state.cat} ${state.genre}</strong> • Formule : <strong>${state.size} paires</strong></p>
+  <div class="box"><strong>1. Bilan Effectifs, Caisse & Balles</strong><br>Joueurs engagés : <strong>${clubCnt + extCnt}</strong> (${clubCnt} licenciés club / ${extCnt} extérieurs) • Recette encaissée : <strong>${encaisse} €</strong> • Tubes de balles utilisés : <strong>${state.tubes || 0}</strong></div>
+  <div class="box"><strong>2. Podium & Résultats Principaux</strong><table><thead><tr><th>Place</th><th>Paire</th><th>Licences FFT</th><th>Points FFT</th></tr></thead><tbody>${podiumHtml}</tbody></table></div>
+  <div class="box"><strong>3. Faits de jeu, Forfaits (WO) & Dérogations</strong><br>${incidents}</div>
+  <div style="margin-top:26px; display:flex; justify-content:space-between;"><span>Fait le ${dateFr}</span><span><strong>Signature du Juge-Arbitre :</strong><br><br><br>___________________________</span></div>`);
 }
 function toggleTvMode() {
   const isTv = document.body.classList.toggle('tv-mode');
   document.getElementById('btnTvToggle').textContent = isTv ? '❌ Quitter TV' : '📺 TV';
-  if (isTv) { switchTab('direct', document.querySelectorAll('nav.bottom-nav button').item(1)); }
+  if (isTv) switchTab('direct', document.querySelectorAll('nav.bottom-nav button').item(1));
 }
 
-function getSafeFilePrefix() {
-  const cleanName = (state.name || 'Tournoi').replace(/[^a-zA-Z0-9_-]/g, '_');
-  return `${cleanName}_${state.date || 'Date'}_${state.cat}_${state.size}Eq`;
-}
-
+function getSafeFilePrefix() { return `${(state.name || 'Tournoi').replace(/[^a-zA-Z0-9_-]/g, '_')}_${state.date || 'Date'}_${state.cat}_${state.size}Eq`; }
 function downloadTextFile(content, filename, mime) {
-  const prefix = mime.includes('csv') ? '\uFEFF' : '';
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([prefix + content], { type: mime }));
+  a.href = URL.createObjectURL(new Blob([(mime.includes('csv') ? '\uFEFF' : '') + content], { type: mime }));
   a.download = filename; a.click();
 }
 
 function downloadCalcTemplate() {
-  let csv = 'Nom_Prenom;Rang_FFT;Licence;Club(Oui/Non);Tel;Mineur(Oui/Non);Rep_Legal\n';
-  csv += 'DUPONT Jean;1450;1234567A;Oui;0601020304;Non;\n';
-  csv += 'MARTIN Lucas;2100;7654321B;Non;0699887766;Oui;MARTIN Sophie\n';
+  let csv = 'Nom_Prenom;Rang_FFT;Licence;Club(Oui/Non);Tel;Mineur(Oui/Non);Rep_Legal\nDUPONT Jean;1450;1234567A;Oui;0601020304;Non;\nMARTIN Lucas;2100;7654321B;Non;0699887766;Oui;MARTIN Sophie\n';
   downloadTextFile(csv, 'Modele_Base_Joueurs_Calc.csv', 'text/csv;charset=utf-8;');
 }
 
 function importCalcCSV(ev) {
-  const file = ev.target.files.item(0);
-  if (!file) return;
+  const file = ev.target.files.item(0); if (!file) return;
   const reader = new FileReader();
   reader.onload = e => {
-    const lines = e.target.result.split(/\r?\n/).filter(Boolean);
-    const list = new Array();
+    const lines = e.target.result.split(/\r?\n/).filter(Boolean), list = new Array();
     lines.forEach((line, i) => {
       const cols = line.split(';').map(s => s.trim());
-      if (i === 0 && cols.at(0).toLowerCase().includes('nom')) return;
-      if (!cols.at(0)) return;
-      list.push({
-        name: cols.at(0),
-        rank: Number(cols.at(1)) || 500,
-        lic: cols.at(2) || '',
-        club: /^(oui|1|true|club)$/i.test(cols.at(3) || ''),
-        tel: cols.at(4) || '',
-        minor: /^(oui|1|true)$/i.test(cols.at(5) || ''),
-        repLegal: cols.at(6) || ''
-      });
+      if ((i === 0 && cols.at(0).toLowerCase().includes('nom')) || !cols.at(0)) return;
+      list.push({ name: cols.at(0), rank: Number(cols.at(1)) || 500, lic: cols.at(2) || '', club: /^(oui|1|true|club)$/i.test(cols.at(3) || ''), tel: cols.at(4) || '', minor: /^(oui|1|true)$/i.test(cols.at(5) || ''), repLegal: cols.at(6) || '' });
     });
-    state.basePlayers = list;
-    saveState(); renderAll();
-    alert(`✅ ${list.length} joueur(s) importés depuis LibreOffice Calc !`);
+    state.basePlayers = list; saveState(); renderAll(); alert(`✅ ${list.length} joueur(s) importés depuis LibreOffice Calc !`);
   };
   reader.readAsText(file, 'UTF-8');
 }
@@ -1079,27 +1026,39 @@ function exportCSV() {
 function exportCaisseCSV() {
   let csv = 'Tournoi;Date;Paire;Joueur;Licence_FFT;Statut_Club;Reglement;Montant_EUR;Mode\n';
   state.teams.slice(0, state.size).forEach(t => {
-    new Array(t.p1, t.p2).forEach((p, idx) => {
-      csv += `"${state.name || ''}";${state.date || ''};"${getTeamName(t)}";"${p.name || 'J' + (idx + 1)}";"${p.lic || ''}";${p.club ? 'Licencié Club' : 'Extérieur'};${p.paid ? 'Payé' : 'Impayé'};${p.paid ? p.amount : 0};${p.mode}\n`;
-    });
+    new Array(t.p1, t.p2).forEach((p, idx) => { csv += `"${state.name || ''}";${state.date || ''};"${getTeamName(t)}";"${p.name || 'J' + (idx + 1)}";"${p.lic || ''}";${p.club ? 'Licencié Club' : 'Extérieur'};${p.paid ? 'Payé' : 'Impayé'};${p.paid ? p.amount : 0};${p.mode}\n`; });
   });
   csv += `\nSYNTHESE;Tubes_Utilises;${state.tubes || 0};;;;;;\n`;
   downloadTextFile(csv, `Caisse_${getSafeFilePrefix()}.csv`, 'text/csv;charset=utf-8;');
 }
 
 function exportBackupJSON() { downloadTextFile(JSON.stringify(state, null, 2), `${getSafeFilePrefix()}.json`, 'application/json'); }
-
 function importBackupJSON(ev) {
-  const file = ev.target.files.item(0);
-  if (!file) return;
+  const file = ev.target.files.item(0); if (!file) return;
   const reader = new FileReader();
   reader.onload = e => { try { state = JSON.parse(e.target.result); saveState(); renderAll(); alert('✅ Tournoi chargé avec succès !'); } catch (err) { alert('❌ Fichier invalide.'); } };
   reader.readAsText(file);
 }
+
+function openPoolAdjustModal() {
+  if (!state.customSeedOrder || state.customSeedOrder.length !== state.size) state.customSeedOrder = getSortedTeams().map(t => t.id);
+  renderPoolAdjustBody(); document.getElementById('poolAdjustModal').classList.add('open');
+}
+function moveCustomSeed(idx, dir) {
+  const target = idx + dir;
+  if (target < 0 || target >= state.customSeedOrder.length) return;
+  const arr = state.customSeedOrder, tmp = arr.at(idx);
+  arr.splice(idx, 1, arr.at(target)); arr.splice(target, 1, tmp);
+  saveState(); renderPoolAdjustBody(); renderAll();
+}
+function resetCustomSeeds() { state.customSeedOrder = new Array(); saveState(); renderAll(); openPoolAdjustModal(); }
+function renderPoolAdjustBody() {
+  const sorted = getSortedTeams();
+  document.getElementById('poolAdjustBody').innerHTML = sorted.map((t, i) => `<div style="display:flex; justify-content:space-between; align-items:center; padding:5px; border-bottom:1px solid #e2e8f0; font-size:0.8rem;"><span><strong>TS${i + 1}</strong> • ${getTeamName(t)} (${getTeamWeight(t)})</span><div style="display:flex; gap:4px;"><button class="btn btn-outline btn-sm" onclick="moveCustomSeed(${i}, -1)">▲</button><button class="btn btn-outline btn-sm" onclick="moveCustomSeed(${i}, 1)">▼</button></div></div>`).join('');
+}
 function applyBasePlayerToSlot(isRes, tIdx, pKey, baseIdxStr) {
   if (baseIdxStr === '') return;
-  const bp = state.basePlayers.at(Number(baseIdxStr));
-  if (!bp) return;
+  const bp = state.basePlayers.at(Number(baseIdxStr)); if (!bp) return;
   const target = (isRes ? state.reserves.at(tIdx) : state.teams.at(tIdx))[pKey];
   Object.assign(target, { name: bp.name, rank: bp.rank, lic: bp.lic, tel: bp.tel, club: bp.club, minor: bp.minor, repLegal: bp.repLegal });
   if (!target.paid) target.amount = target.club ? (Number(state.feeClub) || 15) : (Number(state.fee) || 20);
@@ -1107,17 +1066,19 @@ function applyBasePlayerToSlot(isRes, tIdx, pKey, baseIdxStr) {
 }
 
 function promoteReserve(resIdx) {
-  const numStr = prompt(`Remplacer quelle équipe (numéro TS1 à TS${state.size}, ou 1 à ${state.size}) ?`);
-  const num = parseInt(numStr, 10);
+  const num = parseInt(prompt(`Remplacer quelle équipe (numéro TS1 à TS${state.size}, ou 1 à ${state.size}) ?`), 10);
   if (!num || num < 1 || num > state.size) return;
-  const sorted = getSortedTeams();
-  const targetTeam = sorted.at(num - 1);
+  const targetTeam = getSortedTeams().at(num - 1);
   const realIdx = state.teams.findIndex(x => x.id === targetTeam.id);
   const resTeam = state.reserves.at(resIdx);
+  const oldId = state.teams.at(realIdx).id;
   state.teams.splice(realIdx, 1, JSON.parse(JSON.stringify(resTeam)));
+  if (state.customSeedOrder && state.customSeedOrder.length) {
+    const sIdx = state.customSeedOrder.indexOf(oldId);
+    if (sIdx >= 0) state.customSeedOrder.splice(sIdx, 1, resTeam.id);
+  }
   state.reserves.splice(resIdx, 1, makeEmptyTeam(resIdx, 'R'));
-  saveState(); renderAll();
-  alert(`✅ Remplacement effectué !`);
+  saveState(); renderAll(); alert('✅ Remplacement effectué !');
 }
 
 function renderPlayerEditorBox(isRes, idx, pKey, pObj) {
@@ -1157,22 +1118,23 @@ function renderEditors() {
 }
 
 function switchTab(tabId, btn) { document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active')); document.querySelectorAll('nav.bottom-nav button').forEach(el => el.classList.remove('active')); document.getElementById('tab-' + tabId).classList.add('active'); if (btn) btn.classList.add('active'); renderAll(); }
-function setTournoiSize(sz) { state.size = sz; saveState(); renderAll(); }
+function setTournoiSize(sz) { state.size = sz; state.customSeedOrder = new Array(); saveState(); renderAll(); }
 function applyDefaultFormatToPending() { const v = document.getElementById('cfgDefaultFormat').value; state.defaultFormat = v; Object.values(state.matches).forEach(m => { if (!m.start && !m.end) m.format = v; }); saveState(); renderAll(); }
 function resetTournoi() { if (confirm('Réinitialiser tous les scores, horaires et forfaits ?')) { state.matches = {}; saveState(); renderAll(); } }
-function resetAllTournoi() { if (confirm('⚠️ Effacer TOUT le tournoi (équipes, poids, licences, matchs, caisse et balles) pour en créer un nouveau ?')) { localStorage.removeItem('jap_padel_v7'); location.reload(); } }
+function resetAllTournoi() { if (confirm('⚠️ Effacer TOUT le tournoi en cours pour en créer un nouveau ?')) { localStorage.removeItem('jap_padel_v8'); location.reload(); } }
 function toggleCourt(id) { const c = state.courts.find(x => x.id === id); c.active = !c.active; saveState(); renderAll(); }
 function updateCourtOpen(id, val) { const c = state.courts.find(x => x.id === id); c.open = val; saveState(); renderAll(); }
 function updateConfig() { state.name = document.getElementById('cfgName').value; state.date = document.getElementById('cfgDate').value; state.cat = document.getElementById('cfgCat').value; state.genre = document.getElementById('cfgGenre').value; state.fee = Number(document.getElementById('cfgFee').value) || 0; state.feeClub = Number(document.getElementById('cfgFeeClub').value) || 0; state.startTime = document.getElementById('cfgStart').value; state.teams.forEach(t => { new Array(t.p1, t.p2).forEach(p => { if (p && !p.paid) p.amount = p.club ? state.feeClub : state.fee; }); }); saveState(); renderAll(); }
 
 function renderAll() {
   document.getElementById('cfgName').value = state.name || ''; document.getElementById('cfgDate').value = state.date || ''; document.getElementById('cfgSize').value = state.size;
+  document.getElementById('archivesCount').textContent = getArchives().length;
   const dateFr = state.date ? state.date.split('-').reverse().join('/') : 'Date libre';
   document.getElementById('headerTitle').textContent = `🎾 ${state.name || 'JAP Padel Pro'}`; document.getElementById('headerSub').textContent = `📅 ${dateFr} • ${state.genre}`;
   document.getElementById('printTitle').textContent = `${state.name || 'Tournoi Padel FFT'} (${state.cat} ${state.genre})`; document.getElementById('printSub').textContent = `Date : ${dateFr} • Formule : ${state.size} équipes`;
   const alertBox = document.getElementById('fftAlertBox'); alertBox.style.display = (state.size === 11) ? 'block' : 'none';
   if (state.size === 11) alertBox.textContent = '⚠️ Règle FFT : La poule de 6 équipes comporte 5 matchs par paire (format C1/C2 ou D1/D2 obligatoire sur 1 journée).';
-  document.getElementById('formatDesc').textContent = state.size === 14 ? 'Format hybride : Tour préliminaire (2 exemptés + 6 matchs) -> 2 poules de 4 + 2 poules de 3 -> Finales 1er à 14e.' : (new Array(8, 12, 16).includes(state.size) ? `Tableau TMC ${state.size} équipes classé automatiquement selon le poids des paires.` : `Poules réparties en serpentin selon le poids des paires + phases finales de classement.`);
+  document.getElementById('formatDesc').textContent = state.size === 14 ? 'Format hybride : Tour préliminaire (2 exemptés + 6 matchs) -> 2 poules de 4 + 2 poules de 3 -> Finales 1er à 14e.' : (new Array(8, 12, 16).includes(state.size) ? `Tableau TMC ${state.size} équipes classé selon le poids des paires.` : `Poules réparties en serpentin selon le poids des paires + phases finales de classement.`);
   document.getElementById('headerSummary').textContent = `${state.size} Éq. • ${state.cat}`;
   document.getElementById('cfgCat').value = state.cat; document.getElementById('cfgGenre').value = state.genre; document.getElementById('cfgFee').value = state.fee ?? 20; document.getElementById('cfgFeeClub').value = state.feeClub ?? 15; document.getElementById('cfgStart').value = state.startTime;
   document.getElementById('cfgDefaultFormat').innerHTML = Object.keys(state.formats).map(k => `<option value="${k}" ${k === state.defaultFormat ? 'selected' : ''}>${state.formats[k].label}</option>`).join('');
@@ -1180,6 +1142,7 @@ function renderAll() {
   renderEditors(); renderDirect(); renderWhere(); renderRanking(); renderCaisse();
 }
 renderAll();
+setInterval(() => { if (document.getElementById('tab-direct').classList.contains('active')) renderDirect(); }, 60000);
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js'); }
 </script>
 </body>
