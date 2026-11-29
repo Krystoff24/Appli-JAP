@@ -933,23 +933,36 @@ function printEmargementPDF() {
 }
 
 function printDerogationsPDF() {
-  const dateFr = state.date ? state.date.split('-').reverse().join('/') : '____/____/20__';
+  const dateFr = state.date ? state.date.split('-').reverse().join('/') : '………………………..';
+  const catNum = (state.cat || '').replace(/^P/i, '') || '……..';
   const cards = new Array();
-  state.teams.slice(0, state.size).forEach((t, idx) => {
+  state.teams.slice(0, state.size).forEach(t => {
     new Array(t.p1, t.p2).forEach(p => {
       const isMin = !!p.minor, isAdultCat = state.genre !== 'Jeunes';
-      cards.push(`<div class="box" style="page-break-after:always; padding:22px; font-size:14px; line-height:1.55;">
-        <div style="border-bottom:2px solid #0f4c81; padding-bottom:10px; margin-bottom:16px; text-align:center;"><strong style="color:#0f4c81; font-size:17px;">📝 DÉROGATION TEMPS DE REPOS & AUTORISATION FFT PADEL</strong><br><span>Tournoi : <strong>${state.name || ''}</strong> (${state.cat} ${state.genre}) • Date : <strong>${dateFr}</strong></span></div>
-        <div style="margin-bottom:16px; background:#f8fafc; padding:10px; border-radius:6px;">Paire n°${idx + 1} (${getTeamName(t)})<br>Joueur(se) : <strong>${p.name || '________________________'}</strong> • N° Licence FFT : <strong>${p.lic || '__________________'}</strong></div>
-        <div style="margin-bottom:14px;"><span class="chk">X</span> <strong>Dérogation temps de repos réglementaire (Règlements Sportifs FFT) :</strong> Je déclare accepter expressément de disputer ma prochaine partie avant l'expiration du délai de récupération réglementaire prévu entre deux rencontres.</div>
-        <div style="margin-bottom:14px;"><span class="chk">${isMin ? 'X' : ''}</span> <strong>Joueur Mineur — Signature du Représentant Légal :</strong> Joueur mineur représenté par M./Mme <strong>${p.repLegal || '____________________________________'}</strong> (Père / Mère / Tuteur légal), qui autorise et signe la présente dérogation.</div>
-        ${isMin && isAdultCat ? `<div style="margin-bottom:14px;"><span class="chk">${p.medCert ? 'X' : ''}</span> <strong>Participation d'un mineur en épreuve Senior/Adultes :</strong> Certificat médical de non-contre-indication / attestation réglementaire FFT et autorisation parentale présentés au Juge-Arbitre.</div>` : ''}
-        <div style="margin-top:36px; padding-top:14px; border-top:1px dashed #94a3b8;"><div style="margin-bottom:18px;">Fait à ____________________________, le <strong>${dateFr}</strong></div><div><strong>Signature du joueur (ou du représentant légal si mineur) :</strong><br><br><br>____________________________________________________</div></div>
+      cards.push(`<div style="page-break-after:always; padding:18px 26px; font-family:Arial,sans-serif; font-size:14px; line-height:1.65; color:#111;">
+        <div style="display:flex; justify-content:center; align-items:center; gap:10px; margin-bottom:18px;">
+          <div style="border:2px solid #7dd3fc; color:#0284c7; padding:6px 10px; font-weight:900; font-size:11px; text-align:center; border-radius:4px;">🎾<br>PADEL</div>
+          <div style="background:#c2592b; color:#fff; padding:6px 10px; font-weight:900; font-size:12px; line-height:1.1; text-align:center; border-radius:4px;">TEN<br><span style="font-size:6px; font-weight:400;">FÉDÉRATION FRANÇAISE</span><br>NIS</div>
+        </div>
+        <div style="border:1.8px solid #111; padding:14px 16px; text-align:center; font-weight:bold; font-size:16px; letter-spacing:0.4px; margin-bottom:28px;">
+          FORMULAIRE DE DECHARGE DE RESPONSABILITE<br><br>POUR UN TOURNOI DE PADEL
+        </div>
+        <p>Je soussigné(e) M./ Mme &nbsp;<strong>${p.name || '………………………………………………………………………………'}</strong></p>
+        <p>Numéro de licence : &nbsp;<strong>${p.lic || '…………………………………'}</strong></p>
+        <p>Participant au tournoi de Padel : &nbsp;<strong>${state.name || '……………………………..………………………………………………….'}</strong></p>
+        <p style="padding-left:42px;">Catégorie P <strong>${catNum}</strong> &nbsp;/ Epreuve : &nbsp;<strong>${state.genre || '….................................'}</strong></p>
+        <p>En date du : &nbsp;<strong>${dateFr}</strong></p>
+        <p style="margin-top:22px;">Confirme ne pas souhaiter respecter le temps de repos règlementaire entre deux parties, recommandé par la FFT et proposé par le Juge-Arbitre de la Compétition.</p>
+        <p>Aussi, puisque le Juge-Arbitre en est d’accord, et puisque la programmation et la disponibilité des terrains le permettent, je confirme vouloir rejouer rapidement, sans respect de cette durée règlementaire.</p>
+        <p>Je décharge le Juge-Arbitre du Tournoi, ainsi que la FFT, de toute responsabilité en cas d’accident ou de problème de santé.</p>
+        ${isMin ? `<div style="margin-top:16px; padding:10px; border:1px dashed #64748b; font-size:13px;"><strong>Autorisation Joueur Mineur :</strong> Représenté par M./Mme <strong>${p.repLegal || '………………………………………'}</strong> (Représentant légal)${isAdultCat ? ` • Certificat médical / attestation FFT adulte : <strong>${p.medCert ? 'Présenté (OUI)' : 'À vérifier'}</strong>` : ''}.</div>` : ''}
+        <p style="margin-top:34px;">Fait à …………………………............... &nbsp;&nbsp;Le <strong>${dateFr}</strong> &nbsp;&nbsp;Heure : …………………..</p>
+        <p style="margin-top:26px;"><strong>Signature :</strong></p>
       </div>`);
     });
   });
   const last = cards.pop(); if (last) cards.push(last.replace('page-break-after:always;', ''));
-  openPrintPopup('Dérogations FFT Padel', cards.join(''));
+  openPrintPopup('Formulaire Décharge FFT Padel', cards.join(''));
 }
 
 function printPoolGridsPDF() {
