@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jap-padel-pro-v14';
+const CACHE_NAME = 'jap-padel-pro-v15';
 const ASSETS = ['./', './index.html', './qrcode.min.js', './sw.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(ASSETS))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))); self.clients.claim(); });

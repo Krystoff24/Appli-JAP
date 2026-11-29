@@ -88,6 +88,12 @@
     .page-break { page-break-before: always; }
   }
   .print-only { display: none; }
+.tv-board { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px; margin-bottom:14px; }
+.tv-col { background:#fff; border:2px solid var(--primary); border-radius:10px; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.08); }
+.tv-col-head { background:var(--primary); color:#fff; padding:8px 12px; font-weight:800; font-size:1rem; display:flex; justify-content:space-between; }
+.tv-slot { padding:10px 12px; border-bottom:1px solid var(--border); }
+.tv-slot-live { background:#ecfdf5; border-left:5px solid var(--success); }
+.tv-slot-next { background:#f8fafc; }
 </style>
 </head>
 <body>
@@ -1179,6 +1185,113 @@ setInterval(() => {
 }, 1000);
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(() => {}); }
 renderAll();
+(function injectCoolAndTvUI() {
+  const startInput = document.getElementById('cfgStart');
+  if (startInput && !document.getElementById('cfgLiveRoom')) {
+    const box = document.createElement('div');
+    box.style.cssText = 'margin-top:8px; padding:8px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px;';
+    box.innerHTML = `<label style="color:var(--primary);">📡 Liaison Wi-Fi Télé Club-House (Code Canal)</label><div style="display:flex; gap:6px; align-items:center;"><input type="text" id="cfgLiveRoom" placeholder="Ex: PADEL-24" onchange="updateLiveRoom(this.value)"><span id="liveSyncStatus" class="pill pill-done" style="white-space:nowrap;">Hors-ligne</span></div><div style="font-size:0.72rem; color:var(--muted); margin-top:4px;">Mettez le même code sur le téléphone (JAP) et sur l'écran du club-house (mode 📺 TV).</div>`;
+    startInput.parentElement.appendChild(box);
+  }
+  const selSize = document.getElementById('cfgSize');
+  if (selSize && !selSize.querySelector('optgroup[data-cool]')) {
+    const og = document.createElement('optgroup');
+    og.label = '😎 Matchs à la cool (Loisir / Animation)'; og.setAttribute('data-cool', '1');
+    og.innerHTML = `<option value="108">Américain Individuel (8 joueurs • 7 tours)</option><option value="112">Américain Individuel (12 joueurs • 5 tours)</option><option value="116">Américain Individuel (16 joueurs • 5 tours)</option><option value="208">Montante-Descendante (8 paires • 4 rotations)</option><option value="212">Montante-Descendante (12 paires • 4 rotations)</option>`;
+    selSize.appendChild(og);
+  }
+})();
+
+let liveEventSource = null, ignoreNextPush = false;
+function getCleanRoom() { return (state.liveRoom || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, ''); }
+function updateLiveRoom(val) { state.liveRoom = val.trim().toUpperCase(); saveState(); connectLiveRoom(); pushLiveState(); }
+
+function pushLiveState() {
+  const room = getCleanRoom();
+  if (!room || ignoreNextPush || document.body.classList.contains('tv-mode')) return;
+  const stEl = document.getElementById('liveSyncStatus');
+  if (stEl) { stEl.className = 'pill pill-live'; stEl.textContent = 'Envoi TV...'; }
+  fetch(`https://ntfy.sh{room}`, { method: 'POST', body: JSON.stringify(state) })
+    .then(() => { if (stEl) { stEl.className = 'pill pill-ready'; stEl.textContent = `🟢 Connecté (${room})`; } })
+    .catch(() => { if (stEl) { stEl.className = 'pill pill-done'; stEl.textContent = 'Hors-ligne'; } });
+}
+
+function connectLiveRoom() {
+  if (liveEventSource) { liveEventSource.close(); liveEventSource = null; }
+  const room = getCleanRoom(), stEl = document.getElementById('liveSyncStatus');
+  if (!room) { if (stEl) { stEl.className = 'pill pill-done'; stEl.textContent = 'Hors-ligne'; } return; }
+  if (stEl) { stEl.className = 'pill pill-ready'; stEl.textContent = `🟢 Écoute (${room})`; }
+  liveEventSource = new EventSource(`https://ntfy.sh{room}/sse`);
+  liveEventSource.onmessage = ev => {
+    try {
+      const pkt = JSON.parse(ev.data);
+      if (pkt && pkt.message && document.body.classList.contains('tv-mode')) {
+        const incoming = JSON.parse(pkt.message);
+        if (incoming && incoming.teams) { ignoreNextPush = true; state = incoming; saveState(); renderAll(); ignoreNextPush = false; }
+      }
+    } catch (e) {}
+  };
+}
+const _origSaveState = saveState;
+saveState = function() { _origSaveState(); pushLiveState(); };
+
+const _origGetStruct = getTournamentStructure;
+getTournamentStructure = function(sz) {
+  if (sz >= 100 && sz < 200) {
+    const nbP = sz - 100, { nodes, pools } = buildStructure(nbP);
+    const pIds = new Array(); for (let i = 0; i < nbP; i++) pIds.push(`I:${i}`);
+    const rounds = nbP === 8 ? 7 : 5;
+    for (let r = 0; r < rounds; r++) {
+      const rot = new Array(pIds.at(0)).concat(pIds.slice(1).map((_, k) => pIds.at(1 + ((k + r) % (nbP - 1)))));
+      for (let c = 0; c < nbP / 4; c++) {
+        const a = rot.at(c * 2), b = rot.at(c * 2 + 1), d = rot.at(nbP - 1 - c * 2), e = rot.at(nbP - 2 - c * 2);
+        nodes.push({ id: `AM_${r + 1}_${c + 1}`, tour: `Tour ${r + 1} (Américain)`, srcA: `${a}+${d}`, srcB: `${b}+${e}` });
+      }
+    }
+    return { nodes, pools };
+  }
+  if (sz >= 200) {
+    const nbT = sz - 200, { nodes, pools } = buildStructure(nbT);
+    const s = n => `S${String(n).padStart(2, '0')}`;
+    for (let r = 1; r <= 4; r++) {
+      for (let c = 1; c <= nbT / 2; c++) {
+        const srcA = r === 1 ? s(c * 2 - 1) : (c === 1 ? `W:MD_${r - 1}_1` : `W:MD_${r - 1}_${c}`);
+        const srcB = r === 1 ? s(c * 2) : (c === nbT / 2 ? `L:MD_${r - 1}_${c}` : `L:MD_${r - 1}_${c - 1}`);
+        nodes.push({ id: `MD_${r}_${c}`, tour: `Rotation ${r} (Piste ${c})`, srcA, srcB, rankW: r === 4 ? c * 2 - 1 : null, rankL: r === 4 ? c * 2 : null });
+      }
+    }
+    return { nodes, pools };
+  }
+  return _origGetStruct(sz);
+};
+
+const _origResolve = resolveSeedToTeam;
+resolveSeedToTeam = function(code) {
+  if (code && code.includes('+')) {
+    const parts = code.split('+').map(x => Number(x.slice(2)));
+    const getP = idx => { const t = state.teams.at(Math.floor(idx / 2)); return idx % 2 === 0 ? t.p1 : t.p2; };
+    const p1 = getP(parts.at(0)), p2 = getP(parts.at(1));
+    return { id: code, p1, p2 };
+  }
+  return _origResolve(code);
+};
+
+const _origRenderDirect = renderDirect;
+renderDirect = function() {
+  _origRenderDirect();
+  const box = document.getElementById('poolsStandingsBox');
+  if (document.body.classList.contains('tv-mode')) {
+    const struct = finalizeSchedule(), courts = state.courts.filter(c => c.active);
+    box.innerHTML = `<div class="tv-board">${courts.map(c => {
+      const cm = struct.nodes.map(n => state.matches[n.id]).filter(m => String(m.court) === String(c.id) && !m.winner && m.wo === 'NONE');
+      const live = cm.find(m => m.start), next = cm.filter(m => !m.start).slice(0, 2);
+      return `<div class="tv-col"><div class="tv-col-head"><span>🎾 ${c.name}</span><span>${live ? '🔴 EN COURS' : '🟢 LIBRE'}</span></div>${live ? `<div class="tv-slot tv-slot-live"><div style="font-size:0.75rem;font-weight:700;color:var(--success);">${live.tour} (depuis ${live.start})</div><div style="font-weight:800;font-size:0.95rem;margin-top:4px;">${getLabelForCode(live.srcA)}<br>vs<br>${getLabelForCode(live.srcB)}</div></div>` : ''}${next.map(m => `<div class="tv-slot tv-slot-next"><div style="font-size:0.74rem;color:var(--muted);">À suivre (~${m.estTime}) • ${m.tour}</div><div style="font-weight:700;font-size:0.86rem;">${getLabelForCode(m.srcA)} vs ${getLabelForCode(m.srcB)}</div></div>`).join('') || '<div class="tv-slot" style="color:var(--muted);">Aucun match en attente</div>'}</div>`;
+    }).join('')}</div>`;
+  }
+  if (document.getElementById('cfgLiveRoom')) document.getElementById('cfgLiveRoom').value = state.liveRoom || '';
+};
+connectLiveRoom();
+
 </script>
 </body>
 </html>
