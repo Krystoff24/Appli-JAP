@@ -10,7 +10,7 @@
 <link id="dynamicAppIcon" rel="apple-touch-icon" href="">
 <link id="dynamicFavIcon" rel="icon" type="image/png" href="">
 <link id="dynamicManifest" rel="manifest" href="">
-<script src="https://cloudflare.com"></script>
+<script src="https://cloudflare.com"></script><script src="https://jsdelivr.net"></script>
 <style>
   :root {
     --primary: #0f4c81; --primary-light: #1e6bb8; --success: #27ae60;
@@ -874,6 +874,7 @@ function buildCompactBaremesPayload() {
   });
   return rows.join('\n');
 }
+
 function buildTransferQR(mode) {
   document.getElementById('btnQrPairs').className = mode === 'PAIRS' ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
   document.getElementById('btnQrBaremes').className = mode === 'BAREMES' ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
@@ -888,6 +889,8 @@ function buildTransferQR(mode) {
     wrap.style.cssText = 'display:inline-block; padding:10px; background:#fff; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,0.12);';
     box.appendChild(wrap);
     new QRCode(wrap, { text: fullUrl, width: 210, height: 210, correctLevel: QRCode.CorrectLevel.L });
+  } else if (fullUrl.length <= 2950) {
+    box.innerHTML = `<img src="https://quickchart.io{encodeURIComponent(fullUrl)}" alt="QR Code" style="border:6px solid #fff; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,0.12);">`;
   } else {
     box.innerHTML = `<div style="padding:10px; background:#fef3c7; color:#92400e; border-radius:8px; font-size:0.78rem;">Utilisez le bouton <strong>📋 Copier Code</strong> ci-dessous.</div>`;
   }
