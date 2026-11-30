@@ -1,18 +1,23 @@
 {
   "name": "JAP Padel Pro",
   "short_name": "JAP Padel",
-  "description": "Gestion complète de tournois de Padel FFT pour Juge-Arbitre",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#0f4c81",
   "theme_color": "#0f4c81",
-  "orientation": "portrait",
   "icons": [
     {
-      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiB2aWV3Qm94PSIwIDAgNTEyIDUxMiI+PHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSIxMTAiIGZpbGw9IiMwZjRjODEiLz48Y2lyY2xlIGN4PSIyNTYiIGN5PSIyNTYiIHI9IjE2NSIgZmlsbD0iI2NjZmYwMCIvPjxwYXRoIGQ9Ik0xMzUgMTQwIEMyMTAgMjEwLCAyMTAgMzAyLCAxMzUgMzcyIE0zNzcgMTQwIEMzMDIgMjEwLCAzMDIgMzAyLCAzNzcgMzcyIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMTgiIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg==",
+      "src": "https://flaticon.com",
       "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://flaticon.com",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
