@@ -1192,7 +1192,7 @@ renderAll();
     const box = document.createElement('div');
     box.style.cssText = 'margin-top:8px; padding:8px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px;';
     box.innerHTML = `<label style="color:var(--primary);">📡 Liaison Wi-Fi Télé Club-House (Code Canal)</label><div style="display:flex; gap:6px; align-items:center;"><input type="text" id="cfgLiveRoom" placeholder="Ex: PADEL-24" onchange="updateLiveRoom(this.value)"><span id="liveSyncStatus" class="pill pill-done" style="white-space:nowrap;">Hors-ligne</span></div><div style="font-size:0.72rem; color:var(--muted); margin-top:4px;">Mettez le même code sur le téléphone (JAP) et sur l'écran du club-house (mode 📺 TV).</div>`;
-    startInput.parentElement.appendChild(box);
+    startInput.parentElement.parentElement.after(box);
   }
   const selSize = document.getElementById('cfgSize');
   if (selSize && !selSize.querySelector('optgroup[data-cool]')) {
@@ -1341,7 +1341,7 @@ function undoLastAction() {
   if (startIn && !document.getElementById('cfgEndLimit')) {
     const rBox = document.createElement('div'); rBox.style.cssText = 'margin-top:8px; padding:8px; background:#fefce8; border:1px solid #fde047; border-radius:8px; font-size:0.78rem;';
     rBox.innerHTML = `<label style="color:#854d0e;">⏱️ Rétro-planning : Heure limite de rendu des terrains</label><div style="display:flex; gap:6px; align-items:center;"><input type="time" id="cfgEndLimit" onchange="updateEndLimit(this.value)"><button class="btn btn-warning btn-sm" onclick="applyReverseStart()">⬅️ Calculer début</button></div><div id="reverseScheduleMsg" style="margin-top:4px; font-weight:700; color:#854d0e;"></div>`;
-    startIn.parentElement.appendChild(rBox);
+    startIn.parentElement.parentElement.after(rBox);
   }
 })();
 function updateEndLimit(v) { state.endLimit = v; saveState(); computeReverseInfo(); }
