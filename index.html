@@ -1489,6 +1489,20 @@ renderRanking = function() {
   pod.innerHTML = `<div class="card" style="border:2px solid #f59e0b; background:#fffbeb;"><div class="card-title" style="color:#b45309;">🏆 Fiche Podium & Remise des Prix</div>${top3.map((r, i) => `<div style="padding:4px 0; font-size:0.84rem;"><strong>${i === 0 ? '🥇 Vainqueurs' : (i === 1 ? '🥈 Finalistes' : '🥉 3e place')} :</strong> ${r.name} <span class="pill pill-ready">+${r.pts} pts</span></div>`).join('')}</div><div class="card"><div class="card-title">📋 Export Rapide AEI / Ten'Up (${doneMatches.length} matchs)</div>${doneMatches.map(m => { const line = `${getLabelForCode(m.srcA)} vs ${getLabelForCode(m.srcB)} : ${m.score || m.wo}`; return `<div style="display:flex; justify-content:space-between; align-items:center; font-size:0.76rem; padding:4px 0; border-bottom:1px solid #f1f5f9;"><span>${line}</span><button class="btn btn-outline btn-sm" onclick="navigator.clipboard.writeText('${line.replace(/'/g, "\\'")}')">📋</button></div>`; }).join('') || '<div style="font-size:0.76rem;color:var(--muted);">Aucun match terminé.</div>'}</div>`;
 };
 renderAll();
+(function addMissingFftFormats() {
+  const extra = {
+    A2: { label: 'A2 (3 sets 6j pt déc.)', dur: 90, rest: 30 },
+    E:  { label: 'E (1 set 10 pts • P25)', dur: 15, rest: 15 },
+    F:  { label: 'F (2 sets gagnants 10 pts)', dur: 25, rest: 15 }
+  };
+  let changed = false;
+  Object.keys(extra).forEach(k => { if (!state.formats[k]) { state.formats[k] = extra[k]; changed = true; } });
+  const ordered = {};
+  new Array('A1','A2','B1','B2','C1','C2','D1','D2','E','F').forEach(k => { if (state.formats[k]) ordered[k] = state.formats[k]; });
+  state.formats = ordered;
+  if (changed) saveState();
+  renderAll();
+})();
 
 </script>
 </body>
