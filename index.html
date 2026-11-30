@@ -1,3 +1,12 @@
+<!--
+  =============================================================================
+  JAP PADEL PRO - Application de Juge-Arbitrage Padel FFT
+  Copyright (c) 2026 Christophe COUSTILLAS. Tous droits réservés.
+  Toute copie, reproduction, modification ou diffusion sans autorisation
+  écrite préalable de l'auteur est strictement interdite.
+  =============================================================================
+-->
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -1502,6 +1511,25 @@ renderAll();
   state.formats = ordered;
   if (changed) saveState();
   renderAll();
+})();
+(function addAuthorCopyright() {
+  const cfgTab = document.getElementById('tab-config');
+  if (cfgTab && !document.getElementById('copyrightFooter')) {
+    const f = document.createElement('div');
+    f.id = 'copyrightFooter';
+    f.style.cssText = 'text-align:center; font-size:0.72rem; color:var(--muted); margin:16px 0 8px; padding:8px; border-top:1px solid var(--border);';
+    f.innerHTML = '© 2026 <strong>Christophe COUSTILLAS</strong> — Tous droits réservés.<br>Application conçue par Christophe COUSTILLAS. Toute copie ou diffusion sans autorisation est interdite.';
+    cfgTab.appendChild(f);
+  }
+  if (!document.getElementById('printCopyrightFooter')) {
+    const st = document.createElement('style');
+    st.textContent = '#printCopyrightFooter{display:none;} @media print{#printCopyrightFooter{display:block!important; position:fixed; bottom:4px; left:0; right:0; text-align:center; font-size:9px; color:#64748b;}}';
+    document.head.appendChild(st);
+    const pf = document.createElement('div');
+    pf.id = 'printCopyrightFooter';
+    pf.textContent = '© 2026 Christophe COUSTILLAS — Tous droits réservés • Reproduction et diffusion interdites sans autorisation';
+    document.body.appendChild(pf);
+  }
 })();
 
 </script>
