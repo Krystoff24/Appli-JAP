@@ -1262,9 +1262,31 @@ renderAll();
 function setPadScore(side, val) { document.getElementById('pad' + side).value = val; syncPadToScore(); }
 function syncPadToScore() {
   const a = document.getElementById('padA').value, b = document.getElementById('padB').value;
-  const scIn = document.querySelector('#matchModal input[type="text"]');
-  if (scIn && a !== '' && b !== '') { scIn.value = `${a}/${b}`; scIn.dispatchEvent(new Event('input')); scIn.dispatchEvent(new Event('change')); }
+  const modal = document.getElementById('matchModal');
+  const scIn = modal ? modal.querySelector('input[type="text"]') : null;
+  if (scIn && a !== '' && b !== '') {
+    scIn.value = `${a}/${b}`;
+    scIn.dispatchEvent(new Event('input', { bubbles: true }));
+    scIn.dispatchEvent(new Event('change', { bubbles: true }));
+    const winSel = Array.from(modal.querySelectorAll('select')).find(s => Array.from(s.options).some(o => o.value === 'A'));
+    if (winSel && Number(a) !== Number(b)) { winSel.value = Number(a) > Number(b) ? 'A' : 'B'; winSel.dispatchEvent(new Event('change', { bubbles: true })); }
+  }
 }
+const _origOpenMatchModal = openMatchModal;
+openMatchModal = function(id) {
+  _origOpenMatchModal(id);
+  const m = state.matches[id], parts = ((m && m.score) || '').split('/').map(x => x.replace(/[^0-9]/g, ''));
+  if (document.getElementById('padA')) document.getElementById('padA').value = parts.at(0) || '';
+  if (document.getElementById('padB')) document.getElementById('padB').value = parts.at(1) || '';
+  const modal = document.getElementById('matchModal');
+  if (modal && !document.getElementById('btnStopTimerModal')) {
+    const sb = document.createElement('button'); sb.id = 'btnStopTimerModal'; sb.type = 'button'; sb.className = 'btn btn-danger btn-sm';
+    sb.style.marginBottom = '8px'; sb.textContent = '⏹️ Stopper le chrono (sans score)';
+    sb.onclick = () => { if (state.matches[id]) { state.matches[id].start = null; saveState(); renderAll(); modal.classList.remove('open'); modal.style.display = 'none'; } };
+    const pad = document.getElementById('tactileScorePad'); if (pad) pad.before(sb);
+  }
+  if (document.getElementById('btnStopTimerModal')) document.getElementById('btnStopTimerModal').style.display = (m && m.start) ? 'inline-block' : 'none';
+};
 function calcReverseStart() {
   const lim = document.getElementById('cfgEndLimit').value; if (!lim) return;
   state.endLimit = lim;
@@ -1278,5 +1300,6 @@ function calcReverseStart() {
   saveState(); renderAll();
 }
 </script>
+
 </body>
 </html>
