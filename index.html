@@ -1346,14 +1346,14 @@ renderDirect = function() {
     const payload = JSON.stringify({ state: slim, ts: Date.now() });
     if (payload === lastPushed) return;
     lastPushed = payload;
-    fetch(`https://ntfy.sh{r}`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: payload }).catch(() => {});
-  }
+   fetch('https://ntfy.sh_' + r, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: payload }).catch(() => {});
+
   function applyRemote(raw) {
     try { const d = JSON.parse(raw); if (d && d.state && document.body.classList.contains('tv-mode')) { state = d.state; renderAll(); } } catch (e) {}
   }
   function pollFromPhone() {
     const r = cleanRoom(); if (!r || !document.body.classList.contains('tv-mode')) return;
-    fetch(`https://ntfy.sh{r}/json?poll=1&since=30m`).then(res => res.text()).then(txt => {
+        fetch('https://ntfy.sh_' + r + '/json?poll=1&since=30m').then(res => res.text()).then(txt => {
       const lines = txt.trim().split('\n').filter(Boolean); if (!lines.length) return;
       const last = JSON.parse(lines.at(lines.length - 1)); if (last.id === lastMsgId) return;
       lastMsgId = last.id;
