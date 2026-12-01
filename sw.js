@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jap-padel-pro-v40';
+const CACHE_NAME = 'jap-padel-pro-v41';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.png?v=2'];
 
 self.addEventListener('install', e => {
