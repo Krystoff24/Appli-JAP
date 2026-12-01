@@ -1363,24 +1363,33 @@ function calcReverseStart() {
 
   function pushToTv() {
     const r = cleanRoom(); if (!r || document.body.classList.contains('tv-mode')) return;
-    const payload = JSON.stringify({ state, ts: Date.now() });
+    const slimState = Object.assign({}, state, { archives: new Array() });
+    const payload = JSON.stringify({ state: slimState, ts: Date.now() });
     if (payload === lastPushed) return;
     lastPushed = payload;
-    fetch(`https://ntfy.sh{r}`, { method: 'POST', body: payload }).catch(() => {});
+    fetch(`https://ntfy.sh{r}`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: payload }).catch(() => {});
+  }
+
+  function applyRemoteMsg(rawText) {
+    try {
+      const data = JSON.parse(rawText);
+      if (data && data.state && document.body.classList.contains('tv-mode')) {
+        state = data.state; renderAll();
+      }
+    } catch (e) {}
   }
 
   function listenFromPhone() {
     const r = cleanRoom(); if (!r) return;
     if (activeEs) activeEs.close();
-    activeEs = new EventSource(`https://ntfy.sh{r}/sse`);
+    activeEs = new EventSource(`https://ntfy.sh{r}/sse?since=10m`);
     activeEs.onmessage = ev => {
       try {
         const msg = JSON.parse(ev.data);
-        if (msg && msg.message) {
-          const data = JSON.parse(msg.message);
-          if (data && data.state && document.body.classList.contains('tv-mode')) {
-            state = data.state; renderAll();
-          }
+        if (msg && msg.attachment && msg.attachment.url) {
+          fetch(msg.attachment.url).then(res => res.text()).then(applyRemoteMsg).catch(() => {});
+        } else if (msg && msg.message) {
+          applyRemoteMsg(msg.message);
         }
       } catch (e) {}
     };
@@ -1406,6 +1415,7 @@ function calcReverseStart() {
     if (listBox) listBox.innerHTML = colsHtml;
   };
 })();
+
 	
 </script>
 </body>
