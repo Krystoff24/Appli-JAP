@@ -1379,28 +1379,35 @@ function calcReverseStart() {
     } catch (e) {}
   }
 
-  function listenFromPhone() {
-    const r = cleanRoom(); if (!r) return;
-    if (activeEs) activeEs.close();
-    activeEs = new EventSource(`https://ntfy.sh{r}/sse?since=10m`);
-    activeEs.onmessage = ev => {
-      try {
-        const msg = JSON.parse(ev.data);
-        if (msg && msg.attachment && msg.attachment.url) {
-          fetch(msg.attachment.url).then(res => res.text()).then(applyRemoteMsg).catch(() => {});
-        } else if (msg && msg.message) {
-          applyRemoteMsg(msg.message);
+  let lastMsgId = '';
+  function pollFromPhone() {
+    const r = cleanRoom();
+    if (!r || !document.body.classList.contains('tv-mode')) return;
+    fetch(`https://ntfy.sh{r}/json?poll=1&since=30m`)
+      .then(res => res.text())
+      .then(txt => {
+        const lines = txt.trim().split('\n').filter(Boolean);
+        if (!lines.length) return;
+        const last = JSON.parse(lines.at(lines.length - 1));
+        if (last.id === lastMsgId) return;
+        lastMsgId = last.id;
+        if (last.attachment && last.attachment.url) {
+          fetch(last.attachment.url).then(r2 => r2.text()).then(applyRemoteMsg).catch(() => {});
+        } else if (last.message) {
+          applyRemoteMsg(last.message);
         }
-      } catch (e) {}
-    };
+      }).catch(() => {});
   }
+  setInterval(pollFromPhone, 4000);
 
   const _origSaveTv = saveState;
   saveState = function() { _origSaveTv(); pushToTv(); };
 
   const roomIn = document.getElementById('cfgLiveRoom');
-  if (roomIn) roomIn.onchange = () => { state.liveRoom = roomIn.value.trim().toUpperCase(); saveState(); listenFromPhone(); pushToTv(); };
-  if (cleanRoom()) listenFromPhone();
+  if (roomIn) roomIn.onchange = () => { state.liveRoom = roomIn.value.trim().toUpperCase(); saveState(); pushToTv(); pollFromPhone(); };
+  const tvBtn = document.getElementById('btnTv');
+  if (tvBtn) tvBtn.addEventListener('click', () => setTimeout(() => { lastMsgId = ''; pollFromPhone(); renderAll(); }, 150));
+
 
   const _origRenderTvCols = renderDirect;
   renderDirect = function() {
