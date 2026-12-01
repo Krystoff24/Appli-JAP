@@ -144,15 +144,6 @@ renderDirect = function() {
 (function initWifiTvSync() {
   var lastPushed = '', lastMsgId = '', lastTvSyncTime = '';
   function cleanRoom() { return (state.liveRoom || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, ''); }
-  function pushToTv(force) {
-    var r = cleanRoom(); if (!r || document.body.classList.contains('tv-mode')) return;
-    var light = { name: state.name, cat: state.cat, epreuve: state.epreuve, startTime: state.startTime, courts: state.courts, teams: state.teams, matches: state.matches, formats: state.formats, liveRoom: state.liveRoom };
-    var payload = JSON.stringify({ state: light, ts: Date.now() });
-    var checkStr = JSON.stringify(light);
-    if (!force && checkStr === lastPushed) return;
-    lastPushed = checkStr;
-    fetch('https://ntfy.sh_' + r, { method: 'POST', body: payload }).catch(function() {});
-  }
   function updateTvBanner(msg) {
     var listBox = document.getElementById('matchesList');
     if (!listBox || !document.body.classList.contains('tv-mode')) return;
@@ -171,23 +162,7 @@ renderDirect = function() {
       }
     } catch (e) {}
   }
-    function pollFromPhone() {
-    var r = cleanRoom();
-    if (!document.body.classList.contains('tv-mode')) return;
-    if (!r) { updateTvBanner('⚠️ Entrez le Code Canal dans Accueil avant de passer en mode TV'); return; }
-    fetch('https://ntfy.sh_' + r + '/raw?poll=1&since=2h', { cache: 'no-store' })
-      .then(function(res) { return res.text(); })
-      .then(function(txt) {
-        var lines = txt.trim().split('\n').filter(Boolean);
-        if (!lines.length) { updateTvBanner('⏳ Canal ' + r + ' connecté • En attente du téléphone...'); return; }
-        var lastLine = lines[lines.length - 1];
-        if (lastLine === lastMsgId) return;
-        lastMsgId = lastLine;
-        applyRemote(lastLine);
-      })
-      .catch(function() { updateTvBanner('⚠️ Vérifiez la connexion Wi-Fi de la télé'); });
-  }
-
+    
   setInterval(function() { if (document.body.classList.contains('tv-mode')) pollFromPhone(); else pushToTv(false); }, 3000);
   var _origSaveTv = saveState;
   saveState = function() { _origSaveTv(); pushToTv(true); };
@@ -201,3 +176,45 @@ renderDirect = function() {
   if (tvBtn) tvBtn.addEventListener('click', function() { setTimeout(function() { lastMsgId = ''; pollFromPhone(); renderAll(); }, 150); });
 })();
 renderAll();
+  if (location.search.indexOf('reset=1') !== -1 && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then(function(regs) {
+      regs.forEach(function(r) { r.unregister(); });
+      caches.keys().then(function(ks) { ks.forEach(function(k) { caches.delete(k); }); });
+      alert('Cache TV reinitialise ! Rechargez la page.');
+    });
+  }
+
+  function pushToTv(force) {
+    var r = cleanRoom(); if (!r || document.body.classList.contains('tv-mode')) return;
+    var light = { name: state.name, cat: state.cat, epreuve: state.epreuve, startTime: state.startTime, courts: state.courts, teams: state.teams, matches: state.matches, formats: state.formats, liveRoom: state.liveRoom };
+    var payload = JSON.stringify({ state: light, ts: Date.now() });
+    var checkStr = JSON.stringify(light);
+    if (!force && checkStr === lastPushed) return;
+    lastPushed = checkStr;
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', 'https://ntfy.sh_' + r, true);
+    xhr.send(payload);
+  }
+
+  function pollFromPhone() {
+    var r = cleanRoom();
+    if (!document.body.classList.contains('tv-mode')) return;
+    if (!r) { updateTvBanner('⚠️ Entrez le Code Canal dans Accueil avant de passer en mode TV'); return; }
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', 'https://ntfy.sh_' + r + '/raw?poll=1&since=2h&t=' + Date.now(), true);
+    xhr.onreadystatechange = function() {
+      if (xhr.readyState === 4) {
+        if (xhr.status === 200) {
+          var lines = xhr.responseText.trim().split('\n').filter(Boolean);
+          if (!lines.length) { updateTvBanner('⏳ Canal ' + r + ' connecté • En attente du téléphone...'); return; }
+          var lastLine = lines[lines.length - 1];
+          if (lastLine === lastMsgId) return;
+          lastMsgId = lastLine;
+          applyRemote(lastLine);
+        } else {
+          updateTvBanner('⚠️ Erreur TV (' + xhr.status + ') sur canal ' + r);
+        }
+      }
+    };
+    xhr.send();
+  }
