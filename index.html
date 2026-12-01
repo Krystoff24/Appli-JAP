@@ -1668,18 +1668,26 @@ renderDirect = function() {
   }
 
   document.querySelectorAll('#tab-direct .card').forEach(card => {
-    const scIn = card.querySelector('input[onchange*="updateScore"]');
-    if (!scIn) return;
-    const matchReg = scIn.getAttribute('onchange').match(/'([^']+)'/);
+    const anyAct = card.querySelector('button[onclick*="Match"], button[onclick*="Score"], input[onchange*="Score"]');
+    if (!anyAct) return;
+    const rawAttr = (anyAct.getAttribute('onclick') || '') + (anyAct.getAttribute('onchange') || '');
+    const matchReg = rawAttr.match(/'([^']+)'/);
     if (!matchReg) return;
     const mId = matchReg.at(1), m = state.matches[mId];
-    if (m.locked) { scIn.disabled = true; scIn.style.background = '#f1f5f9'; }
+    if (!m) return;
+
+    if (m.locked) {
+      card.querySelectorAll('input, select').forEach(el => { el.disabled = true; });
+    }
     if (!card.querySelector('.btn-tactile-score')) {
+      const bar = document.createElement('div');
+      bar.style.cssText = 'display:flex; gap:6px; margin-top:6px; justify-content:flex-end;';
       const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-primary btn-sm btn-tactile-score';
-      b.textContent = '🎾 Score'; b.onclick = () => openVisualScoreModal(mId);
+      b.textContent = '🎾 Score Tactile'; b.onclick = () => openVisualScoreModal(mId);
       const lk = document.createElement('button'); lk.type = 'button'; lk.className = 'btn btn-outline btn-sm';
-      lk.textContent = m.locked ? '🔒' : '🔓'; lk.title = 'Verrouiller / Déverrouiller'; lk.onclick = () => toggleLockMatch(mId);
-      scIn.parentElement.appendChild(b); scIn.parentElement.appendChild(lk);
+      lk.textContent = m.locked ? '🔒 Verrouillé' : '🔓 Verrouiller'; lk.onclick = () => toggleLockMatch(mId);
+      bar.appendChild(b); bar.appendChild(lk);
+      card.appendChild(bar);
     }
   });
 };
