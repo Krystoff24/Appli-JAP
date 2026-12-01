@@ -1195,6 +1195,7 @@ setInterval(() => {
 }, 1000);
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(() => {}); }
 renderAll();
+
 /* === EXTENSION JAP PADEL PRO - CHRISTOPHE COUSTILLAS === */
 (function initAllExtensions() {
   const extra = { A2: { label: 'A2 (3 sets 6j pt déc.)', dur: 90, rest: 30 }, E: { label: 'E (1 set 10 pts • P25)', dur: 15, rest: 15 }, F: { label: 'F (2 sets gagnants 10 pts)', dur: 25, rest: 15 } };
@@ -1272,24 +1273,24 @@ function syncPadToScore() {
     if (winSel && Number(a) !== Number(b)) { winSel.value = Number(a) > Number(b) ? 'A' : 'B'; winSel.dispatchEvent(new Event('change', { bubbles: true })); }
   }
 }
+
 const _origOpenMatchModal = openMatchModal;
 openMatchModal = function(id) {
   _origOpenMatchModal(id);
   const modal = document.getElementById('matchModal');
-  if (modal) { modal.dataset.curMatchId = id; modal.style.display = ''; }
-
+  if (modal) modal.dataset.curMatchId = id;
   const m = state.matches[id], parts = ((m && m.score) || '').split('/').map(x => x.replace(/[^0-9]/g, ''));
   if (document.getElementById('padA')) document.getElementById('padA').value = parts.at(0) || '';
   if (document.getElementById('padB')) document.getElementById('padB').value = parts.at(1) || '';
-  const modal = document.getElementById('matchModal');
   if (modal && !document.getElementById('btnStopTimerModal')) {
     const sb = document.createElement('button'); sb.id = 'btnStopTimerModal'; sb.type = 'button'; sb.className = 'btn btn-danger btn-sm';
     sb.style.marginBottom = '8px'; sb.textContent = '⏹️ Stopper le chrono (sans score)';
     sb.onclick = () => { const curId = modal.dataset.curMatchId; if (curId && state.matches[curId]) { state.matches[curId].start = null; saveState(); renderAll(); modal.classList.remove('open'); } };
-	const pad = document.getElementById('tactileScorePad'); if (pad) pad.before(sb);
+    const pad = document.getElementById('tactileScorePad'); if (pad) pad.before(sb);
   }
   if (document.getElementById('btnStopTimerModal')) document.getElementById('btnStopTimerModal').style.display = (m && m.start) ? 'inline-block' : 'none';
 };
+
 function calcReverseStart() {
   const lim = document.getElementById('cfgEndLimit').value; if (!lim) return;
   state.endLimit = lim;
@@ -1303,6 +1304,5 @@ function calcReverseStart() {
   saveState(); renderAll();
 }
 </script>
-
 </body>
 </html>
