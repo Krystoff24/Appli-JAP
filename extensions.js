@@ -64,6 +64,7 @@ function syncPadToScore() {
 }
 
 var _origOpenMatchModal = openMatchModal;
+var _origOpenMatchModal = openMatchModal;
 openMatchModal = function(id) {
   _origOpenMatchModal(id);
   var modal = document.getElementById('matchModal'); if (!modal) return;
@@ -71,19 +72,29 @@ openMatchModal = function(id) {
   var m = state.matches[id], parts = ((m && m.score) || '').split('/').map(function(x) { return x.replace(/[^0-9]/g, ''); });
   if (document.getElementById('padA')) document.getElementById('padA').value = parts[0] || '';
   if (document.getElementById('padB')) document.getElementById('padB').value = parts[1] || '';
-  if (!document.getElementById('btnStopTimerModal')) {
-    var sb = document.createElement('button'); sb.id = 'btnStopTimerModal'; sb.type = 'button'; sb.className = 'btn btn-danger btn-sm';
-    sb.style.marginBottom = '8px'; sb.textContent = 'Stopper chrono';
+  if (!document.getElementById('modalActionBarExt')) {
+    var bar = document.createElement('div'); bar.id = 'modalActionBarExt';
+    bar.style.cssText = 'display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;';
+    var sb = document.createElement('button'); sb.id = 'btnStopTimerModal'; sb.type = 'button'; sb.className = 'btn btn-danger';
+    sb.style.cssText = 'flex:1;padding:9px 12px;font-size:0.85rem;font-weight:800;';
+    sb.innerHTML = '⏹️ Stopper chrono';
     sb.onclick = function() { var c = modal.dataset.curMatchId; if (c && state.matches[c]) { state.matches[c].start = null; saveState(); renderAll(); modal.classList.remove('open'); } };
-    var lk = document.createElement('button'); lk.id = 'btnLockMatchModal'; lk.type = 'button'; lk.className = 'btn btn-outline btn-sm';
-    lk.style.cssText = 'margin-bottom:8px;margin-left:6px;';
+    var lk = document.createElement('button'); lk.id = 'btnLockMatchModal'; lk.type = 'button'; lk.className = 'btn btn-outline';
+    lk.style.cssText = 'flex:1;padding:9px 12px;font-size:0.85rem;font-weight:800;border-width:2px;';
     lk.onclick = function() { var c = modal.dataset.curMatchId; if (c && state.matches[c]) { state.matches[c].locked = !state.matches[c].locked; saveState(); openMatchModal(c); } };
-    var pad = document.getElementById('tactileScorePad'); if (pad) { pad.before(sb); pad.before(lk); }
+    bar.appendChild(sb); bar.appendChild(lk);
+    var pad = document.getElementById('tactileScorePad'); if (pad) pad.before(bar);
   }
   var sb2 = document.getElementById('btnStopTimerModal'), lk2 = document.getElementById('btnLockMatchModal');
-  if (sb2) sb2.style.display = (m && m.start) ? 'inline-block' : 'none';
-  if (lk2 && m) { lk2.textContent = m.locked ? 'Deverrouiller' : 'Verrouiller'; modal.querySelectorAll('input, select').forEach(function(el) { el.disabled = !!m.locked; }); }
+  if (sb2) sb2.style.display = (m && m.start) ? 'inline-flex' : 'none';
+  if (lk2 && m) {
+    lk2.innerHTML = m.locked ? '🔒 Déverrouiller score' : '🔓 Verrouiller score';
+    lk2.style.borderColor = m.locked ? 'var(--danger)' : 'var(--primary)';
+    lk2.style.color = m.locked ? 'var(--danger)' : 'var(--primary)';
+    modal.querySelectorAll('input, select').forEach(function(el) { el.disabled = !!m.locked; });
+  }
 };
+
 
 function calcReverseStart() {
   var lim = document.getElementById('cfgEndLimit').value; if (!lim) return;
@@ -131,39 +142,58 @@ renderDirect = function() {
 };
 
 (function initWifiTvSync() {
-  var lastPushed = '', lastMsgId = '';
+  var lastPushed = '', lastMsgId = '', lastTvSyncTime = '';
   function cleanRoom() { return (state.liveRoom || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, ''); }
-  function pushToTv() {
+  function pushToTv(force) {
     var r = cleanRoom(); if (!r || document.body.classList.contains('tv-mode')) return;
-    var slim = Object.assign({}, state, { archives: [] });
-    var payload = JSON.stringify({ state: slim, ts: Date.now() });
-    if (payload === lastPushed) return;
-    lastPushed = payload;
-    fetch('https://ntfy.sh_' + r, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: payload }).catch(function() {});
+    var light = { name: state.name, cat: state.cat, epreuve: state.epreuve, startTime: state.startTime, courts: state.courts, teams: state.teams, matches: state.matches, formats: state.formats, liveRoom: state.liveRoom };
+    var payload = JSON.stringify({ state: light, ts: Date.now() });
+    var checkStr = JSON.stringify(light);
+    if (!force && checkStr === lastPushed) return;
+    lastPushed = checkStr;
+    fetch('https://ntfy.sh_' + r, { method: 'POST', body: payload }).catch(function() {});
+  }
+  function updateTvBanner(msg) {
+    var listBox = document.getElementById('matchesList');
+    if (!listBox || !document.body.classList.contains('tv-mode')) return;
+    var b = document.getElementById('tvLiveBanner');
+    if (!b) { b = document.createElement('div'); b.id = 'tvLiveBanner'; b.style.cssText = 'text-align:center;font-size:0.78rem;font-weight:800;padding:6px;margin-bottom:8px;border-radius:8px;background:#eff6ff;color:var(--primary);border:1px solid #bfdbfe;'; listBox.prepend(b); }
+    b.textContent = msg;
   }
   function applyRemote(raw) {
-    try { var d = JSON.parse(raw); if (d && d.state && document.body.classList.contains('tv-mode')) { state = d.state; renderAll(); } } catch (e) {}
+    try {
+      var d = JSON.parse(raw);
+      if (d && d.state && document.body.classList.contains('tv-mode')) {
+        Object.assign(state, d.state);
+        lastTvSyncTime = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        renderAll();
+        updateTvBanner('📡 Canal ' + cleanRoom() + ' • Synchro en direct à ' + lastTvSyncTime);
+      }
+    } catch (e) {}
   }
   function pollFromPhone() {
-    var r = cleanRoom(); if (!r || !document.body.classList.contains('tv-mode')) return;
-    fetch('https://ntfy.sh_' + r + '/json?poll=1&since=30m').then(function(res) { return res.text(); }).then(function(txt) {
-      var lines = txt.trim().split('\n').filter(Boolean); if (!lines.length) return;
-      var last = JSON.parse(lines[lines.length - 1]); if (last.id === lastMsgId) return;
+    var r = cleanRoom();
+    if (!document.body.classList.contains('tv-mode')) return;
+    if (!r) { updateTvBanner('⚠️ Entrez le Code Canal dans Accueil avant de passer en mode TV'); return; }
+    fetch('https://ntfy.sh_' + r + '/json?poll=1&since=2h').then(function(res) { return res.text(); }).then(function(txt) {
+      var lines = txt.trim().split('\n').filter(Boolean);
+      if (!lines.length) { updateTvBanner('⏳ Canal ' + r + ' connecté • En attente du téléphone...'); return; }
+      var last = JSON.parse(lines[lines.length - 1]);
+      if (last.id === lastMsgId) return;
       lastMsgId = last.id;
-      if (last.attachment && last.attachment.url) fetch(last.attachment.url).then(function(r2) { return r2.text(); }).then(applyRemote).catch(function() {});
-      else if (last.message) applyRemote(last.message);
-    }).catch(function() {});
+      if (last.message) applyRemote(last.message);
+    }).catch(function() { updateTvBanner('⚠️ Vérifiez la connexion Wi-Fi de la télé'); });
   }
-  setInterval(pollFromPhone, 4000);
+  setInterval(function() { if (document.body.classList.contains('tv-mode')) pollFromPhone(); else pushToTv(false); }, 3000);
   var _origSaveTv = saveState;
-  saveState = function() { _origSaveTv(); pushToTv(); };
+  saveState = function() { _origSaveTv(); pushToTv(true); };
   var roomIn = document.getElementById('cfgLiveRoom'), stLbl = document.getElementById('tvSyncStatus');
   if (roomIn) {
-    var upd = function() { state.liveRoom = roomIn.value.trim().toUpperCase(); saveState(); pushToTv(); pollFromPhone(); if (stLbl) stLbl.textContent = state.liveRoom ? 'Canal actif : ' + state.liveRoom : ''; };
+    var upd = function() { state.liveRoom = roomIn.value.trim().toUpperCase(); saveState(); pushToTv(true); pollFromPhone(); if (stLbl) stLbl.textContent = state.liveRoom ? '🟢 Canal actif : ' + state.liveRoom : ''; };
     roomIn.oninput = upd; roomIn.onchange = upd;
-    if (state.liveRoom && stLbl) stLbl.textContent = 'Canal actif : ' + state.liveRoom;
+    if (state.liveRoom && stLbl) stLbl.textContent = '🟢 Canal actif : ' + state.liveRoom;
   }
   var tvBtn = document.getElementById('btnTv');
-if (tvBtn) tvBtn.addEventListener('click', function() { setTimeout(function() { lastMsgId = ''; pollFromPhone(); renderAll(); }, 150); });
+  if (tvBtn) tvBtn.addEventListener('click', function() { setTimeout(function() { lastMsgId = ''; pollFromPhone(); renderAll(); }, 150); });
 })();
 renderAll();
