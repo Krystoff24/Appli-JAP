@@ -1531,6 +1531,159 @@ renderAll();
     document.body.appendChild(pf);
   }
 })();
+(function injectSuperPackStylesAndHeader() {
+  const st = document.createElement('style');
+  st.textContent = `
+    body.night-mode{background:#0f172a!important;color:#f1f5f9!important;}
+    body.night-mode .card{background:#1e293b!important;border-color:#334155!important;color:#f1f5f9!important;}
+    body.night-mode input,body.night-mode select{background:#0f172a!important;color:#f8fafc!important;border-color:#475569!important;}
+    .score-modal-bg{position:fixed;inset:0;background:rgba(15,23,42,0.75);z-index:2000;display:flex;align-items:center;justify-content:center;padding:12px;}
+    .score-modal{background:#fff;color:#1e293b;border-radius:14px;width:100%;max-width:440px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,0.35);}
+    .score-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0;}
+    .score-col-box{background:#f8fafc;border:2px solid #cbd5e1;border-radius:10px;padding:10px;text-align:center;}
+    .score-big-input{width:76px;height:56px;font-size:1.8rem;font-weight:900;text-align:center;border:2px solid var(--primary);border-radius:10px;margin:6px 0;}
+    .bracket-wrap{display:flex;gap:14px;overflow-x:auto;padding:10px 4px;margin-bottom:12px;}
+    .bracket-round{min-width:210px;display:flex;flex-direction:column;justify-content:space-around;gap:10px;}
+    .bracket-match{background:#fff;border:2px solid var(--primary);border-radius:8px;padding:8px;font-size:0.78rem;box-shadow:0 2px 5px rgba(0,0,0,0.06);}
+    .prog-bar-wrap{background:#e2e8f0;border-radius:99px;height:10px;overflow:hidden;margin-top:6px;}
+    .prog-bar-fill{background:var(--success);height:100%;transition:width 0.3s;}
+  `;
+  document.head.appendChild(st);
+
+  const hdrRight = document.querySelector('header > div:last-child');
+  if (hdrRight && !document.getElementById('btnNightMode')) {
+    const nBtn = document.createElement('button'); nBtn.id = 'btnNightMode'; nBtn.className = 'btn btn-sm';
+    nBtn.style.cssText = 'background:rgba(255,255,255,0.2);color:#fff;margin-right:4px;'; nBtn.textContent = '🌙'; nBtn.title = 'Mode Nuit';
+    nBtn.onclick = () => document.body.classList.toggle('night-mode');
+    hdrRight.prepend(nBtn);
+  }
+  const hdrTitle = document.querySelector('header h1');
+  if (hdrTitle && !document.getElementById('dualTourneySwitch')) {
+    const sw = document.createElement('select'); sw.id = 'dualTourneySwitch';
+    sw.style.cssText = 'margin-left:8px;padding:2px 6px;border-radius:6px;font-size:0.75rem;font-weight:800;background:#fff;color:var(--primary);border:none;';
+    sw.innerHTML = '<option value="1">🏆 Tableau 1</option><option value="2">🏆 Tableau 2</option>';
+    sw.value = localStorage.getItem('jap_active_slot') || '1';
+    sw.onchange = () => switchDualTourney(sw.value);
+    hdrTitle.appendChild(sw);
+  }
+})();
+
+function switchDualTourney(slot) {
+  const curSlot = localStorage.getItem('jap_active_slot') || '1';
+  localStorage.setItem(`jap_padel_slot_${curSlot}`, JSON.stringify(state));
+  localStorage.setItem('jap_active_slot', slot);
+  const saved = localStorage.getItem(`jap_padel_slot_${slot}`);
+  if (saved) { state = JSON.parse(saved); }
+  else { state.name = `Tournoi ${slot}`; state.matches = {}; state.customSeedOrder = new Array(); }
+  saveState(); renderAll();
+}
+function openVisualScoreModal(mId) {
+  const m = state.matches[mId]; if (!m) return;
+  if (m.locked) { alert('🔒 Ce match est verrouillé. Cliquez sur le cadenas pour le déverrouiller.'); return; }
+  const fmt = m.format || state.defaultFormat || 'D2';
+  const maxSets = (fmt === 'A1' || fmt === 'A2') ? 3 : (fmt === 'D2' || fmt === 'E') ? 1 : 2;
+  const hasStb = (fmt === 'B1' || fmt === 'B2' || fmt === 'C1' || fmt === 'C2' || fmt === 'D1');
+  const existing = (m.score || '').trim().split(/\s+/).filter(Boolean);
+  const parseS = idx => (existing.at(idx) || '').split('/').map(x => x.replace(/[^0-9]/g, ''));
+
+  const modal = document.createElement('div'); modal.className = 'score-modal-bg'; modal.id = 'visualScoreModal';
+  let rowsHtml = '';
+  for (let s = 0; s < maxSets; s++) {
+    const p = parseS(s);
+    rowsHtml += `<div style="font-size:0.75rem;font-weight:800;color:var(--primary);text-align:center;margin-top:4px;">${maxSets === 1 ? 'SCORE DU MATCH' : 'SET ' + (s + 1)}</div><div class="score-cols"><div class="score-col-box"><div style="display:flex;justify-content:center;gap:4px;margin-bottom:4px;">${new Array(9,8,7,6).map(n => `<button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('scA_${s}').value=${n}">${n}</button>`).join('')}</div><input type="number" id="scA_${s}" class="score-big-input" value="${p.at(0) || ''}" inputmode="numeric"></div><div class="score-col-box"><div style="display:flex;justify-content:center;gap:4px;margin-bottom:4px;">${new Array(9,8,7,6).map(n => `<button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('scB_${s}').value=${n}">${n}</button>`).join('')}</div><input type="number" id="scB_${s}" class="score-big-input" value="${p.at(1) || ''}" inputmode="numeric"></div></div>`;
+  }
+  if (hasStb) {
+    const pStb = parseS(2);
+    rowsHtml += `<div style="font-size:0.75rem;font-weight:800;color:#b45309;text-align:center;margin-top:4px;">SUPER TIE-BREAK (si 1 set partout)</div><div class="score-cols"><div class="score-col-box"><input type="number" id="scA_2" class="score-big-input" placeholder="10" value="${pStb.at(0) || ''}" inputmode="numeric"></div><div class="score-col-box"><input type="number" id="scB_2" class="score-big-input" placeholder="8" value="${pStb.at(1) || ''}" inputmode="numeric"></div></div>`;
+  }
+  modal.innerHTML = `<div class="score-modal"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><strong>🎾 Saisie Rapide (${fmt})</strong><button class="btn btn-outline btn-sm" onclick="document.getElementById('visualScoreModal').remove()">✕</button></div><div class="score-cols" style="margin-bottom:0;"><div style="font-weight:800;font-size:0.82rem;text-align:center;color:var(--primary);">${getLabelForCode(m.srcA)}</div><div style="font-weight:800;font-size:0.82rem;text-align:center;color:var(--primary);">${getLabelForCode(m.srcB)}</div></div>${rowsHtml}<div style="display:flex;gap:8px;margin-top:12px;"><button class="btn btn-success" style="flex:1;padding:12px;font-size:0.95rem;" onclick="confirmVisualScore('${mId}',${maxSets},${hasStb})">✅ Valider & Verrouiller</button></div></div>`;
+  document.body.appendChild(modal);
+}
+
+function confirmVisualScore(mId, maxSets, hasStb) {
+  const parts = new Array(), totalSets = hasStb ? 3 : maxSets;
+  for (let s = 0; s < totalSets; s++) {
+    const a = (document.getElementById(`scA_${s}`) || {}).value;
+    const b = (document.getElementById(`scB_${s}`) || {}).value;
+    if (a !== '' && b !== '') parts.push(`${a}/${b}`);
+  }
+  if (!parts.length) { alert('Saisissez au moins un score.'); return; }
+  const str = parts.join(' ');
+  state.matches[mId].score = str;
+  const parsed = parseScoreString(str);
+  if (parsed && parsed.winner) { state.matches[mId].winner = parsed.winner; state.matches[mId].locked = true; }
+  document.getElementById('visualScoreModal').remove();
+  saveState(); renderAll();
+}
+function buildGraphicBracketHtml(struct) {
+  const ko = struct.nodes.filter(n => n.tour && (n.tour.includes('1/4') || n.tour.includes('1/2') || n.tour.includes('Finale')));
+  if (!ko.length) return '';
+  const groups = {};
+  ko.forEach(n => { const k = n.tour.split(' - ').at(0); if (!groups[k]) groups[k] = new Array(); groups[k].push(state.matches[n.id]); });
+  return `<div class="card"><div class="card-title">🏆 Arbre du Tableau Final</div><div class="bracket-wrap">${Object.keys(groups).map(round => `<div class="bracket-round"><div style="font-size:0.75rem;font-weight:800;color:var(--primary);text-align:center;">${round}</div>${groups[round].map(m => `<div class="bracket-match" style="${m.winner ? 'border-color:var(--success);background:#f0fdf4;' : ''}"><div style="font-weight:${m.winner === 'A' ? '900' : '600'};">${getLabelForCode(m.srcA)}</div><div style="border-top:1px solid #e2e8f0;margin:4px 0;"></div><div style="font-weight:${m.winner === 'B' ? '900' : '600'};">${getLabelForCode(m.srcB)}</div>${m.score ? `<div style="margin-top:4px;font-weight:800;color:var(--success);font-size:0.74rem;">${m.score}</div>` : `<div style="margin-top:4px;color:var(--muted);font-size:0.7rem;">~${m.estTime}</div>`}</div>`).join('')}</div>`).join('')}</div></div>`;
+}
+
+const _origRenderBracketTree = renderBracket;
+renderBracket = function() {
+  _origRenderBracketTree();
+  const bTab = document.getElementById('tab-bracket');
+  if (!bTab) return;
+  let treeBox = document.getElementById('graphicBracketBox');
+  if (!treeBox) { treeBox = document.createElement('div'); treeBox.id = 'graphicBracketBox'; bTab.prepend(treeBox); }
+  treeBox.innerHTML = buildGraphicBracketHtml(finalizeSchedule());
+};
+
+const _origRenderDirectTvScores = renderDirect;
+renderDirect = function() {
+  _origRenderDirectTvScores();
+  if (document.body.classList.contains('tv-mode')) {
+    const struct = finalizeSchedule();
+    const done = Object.values(state.matches).filter(m => m.winner || m.wo !== 'NONE').slice(-4).reverse();
+    const pBox = document.getElementById('poolsStandingsBox');
+    if (pBox) {
+      const ticker = done.length ? `<div style="background:#0f172a;color:#fff;padding:8px 12px;border-radius:8px;margin-bottom:12px;font-size:0.82rem;"><strong>✅ Derniers résultats :</strong> ${done.map(m => `${getLabelForCode(m.srcA)} vs ${getLabelForCode(m.srcB)} (<strong>${m.score || m.wo}</strong>)`).join(' &nbsp;•&nbsp; ')}</div>` : '';
+      pBox.insertAdjacentHTML('beforeend', ticker + buildGraphicBracketHtml(struct));
+    }
+  }
+};
+function toggleLockMatch(mId) {
+  if (!state.matches[mId]) return;
+  state.matches[mId].locked = !state.matches[mId].locked;
+  saveState(); renderAll();
+}
+
+const _origRenderDirectFinal = renderDirect;
+renderDirect = function() {
+  _origRenderDirectFinal();
+  const struct = finalizeSchedule(), totalM = struct.nodes.length;
+  const doneM = struct.nodes.filter(n => state.matches[n.id].winner || state.matches[n.id].wo !== 'NONE').length;
+  const pct = totalM ? Math.round((doneM / totalM) * 100) : 0;
+  const lastEst = totalM ? struct.nodes.at(totalM - 1).estTime : state.startTime;
+
+  const dTab = document.getElementById('tab-direct');
+  if (dTab && !document.body.classList.contains('tv-mode')) {
+    let pCard = document.getElementById('tourneyProgressCard');
+    if (!pCard) { pCard = document.createElement('div'); pCard.id = 'tourneyProgressCard'; dTab.prepend(pCard); }
+    pCard.innerHTML = `<div class="card" style="padding:10px 12px;"><div style="display:flex;justify-content:space-between;font-size:0.78rem;font-weight:800;"><span>📊 Avancement : ${doneM} / ${totalM} matchs (${pct} %)</span><span>🏁 Fin estimée : ${lastEst}</span></div><div class="prog-bar-wrap"><div class="prog-bar-fill" style="width:${pct}%;"></div></div></div>`;
+  }
+
+  document.querySelectorAll('#tab-direct .card').forEach(card => {
+    const scIn = card.querySelector('input[onchange*="updateScore"]');
+    if (!scIn) return;
+    const matchReg = scIn.getAttribute('onchange').match(/'([^']+)'/);
+    if (!matchReg) return;
+    const mId = matchReg.at(1), m = state.matches[mId];
+    if (m.locked) { scIn.disabled = true; scIn.style.background = '#f1f5f9'; }
+    if (!card.querySelector('.btn-tactile-score')) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-primary btn-sm btn-tactile-score';
+      b.textContent = '🎾 Score'; b.onclick = () => openVisualScoreModal(mId);
+      const lk = document.createElement('button'); lk.type = 'button'; lk.className = 'btn btn-outline btn-sm';
+      lk.textContent = m.locked ? '🔒' : '🔓'; lk.title = 'Verrouiller / Déverrouiller'; lk.onclick = () => toggleLockMatch(mId);
+      scIn.parentElement.appendChild(b); scIn.parentElement.appendChild(lk);
+    }
+  });
+};
+renderAll();
 
 </script>
 </body>
