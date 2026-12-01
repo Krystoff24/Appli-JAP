@@ -1303,6 +1303,56 @@ function calcReverseStart() {
   document.getElementById('revMsg').textContent = `Début calculé à ${h}:${m} pour finir à ${lim}.`;
   saveState(); renderAll();
 }
+/* === COMPLEMENT : PROGRESSION, CADENAS & ARBRE GRAPHIQUE === */
+(function addVisualTrackers() {
+  const st = document.createElement('style');
+  st.textContent = `.bracket-wrap{display:flex;gap:12px;overflow-x:auto;padding:8px 2px;}.bracket-round{min-width:200px;display:flex;flex-direction:column;justify-content:space-around;gap:8px;}.bracket-match{background:#fff;border:2px solid var(--primary);border-radius:8px;padding:8px;font-size:0.78rem;}.prog-bar-wrap{background:#e2e8f0;border-radius:99px;height:10px;overflow:hidden;margin-top:6px;}.prog-bar-fill{background:var(--success);height:100%;transition:width 0.3s;}`;
+  document.head.appendChild(st);
+
+  const _origRenderDirectAll = renderDirect;
+  renderDirect = function() {
+    _origRenderDirectAll();
+    const struct = finalizeSchedule(), totalM = struct.nodes.length;
+    const doneM = struct.nodes.filter(n => state.matches[n.id].winner || state.matches[n.id].wo !== 'NONE').length;
+    const pct = totalM ? Math.round((doneM / totalM) * 100) : 0;
+    const lastEst = totalM ? struct.nodes.at(totalM - 1).estTime : state.startTime;
+
+    const dTab = document.getElementById('tab-direct');
+    if (dTab && !document.body.classList.contains('tv-mode')) {
+      let pCard = document.getElementById('tourneyProgressCard');
+      if (!pCard) { pCard = document.createElement('div'); pCard.id = 'tourneyProgressCard'; dTab.prepend(pCard); }
+      pCard.innerHTML = `<div class="card" style="padding:10px 12px;"><div style="display:flex;justify-content:space-between;font-size:0.78rem;font-weight:800;"><span>📊 Avancement : ${doneM} / ${totalM} matchs (${pct} %)</span><span>🏁 Fin estimée : ${lastEst}</span></div><div class="prog-bar-wrap"><div class="prog-bar-fill" style="width:${pct}%;"></div></div></div>`;
+    }
+    const ko = struct.nodes.filter(n => n.tour && (n.tour.includes('1/4') || n.tour.includes('1/2') || n.tour.includes('Finale')));
+    const pBox = document.getElementById('poolsStandingsBox');
+    if (pBox && ko.length && !document.getElementById('graphicBracketBox')) {
+      const groups = {};
+      ko.forEach(n => { const k = n.tour.split(' - ').at(0); if (!groups[k]) groups[k] = new Array(); groups[k].push(state.matches[n.id]); });
+      const bDiv = document.createElement('div'); bDiv.id = 'graphicBracketBox'; bDiv.className = 'card';
+      bDiv.innerHTML = `<div class="card-title">🏆 Arbre du Tableau Final</div><div class="bracket-wrap">${Object.keys(groups).map(r => `<div class="bracket-round"><div style="font-size:0.75rem;font-weight:800;color:var(--primary);text-align:center;">${r}</div>${groups[r].map(m => `<div class="bracket-match" style="${m.winner ? 'border-color:var(--success);background:#f0fdf4;' : ''}"><div>${getLabelForCode(m.srcA)}</div><div style="border-top:1px solid #e2e8f0;margin:4px 0;"></div><div>${getLabelForCode(m.srcB)}</div>${m.score ? `<div style="margin-top:4px;font-weight:800;color:var(--success);font-size:0.74rem;">${m.score}</div>` : `<div style="margin-top:4px;color:var(--muted);font-size:0.7rem;">~${m.estTime}</div>`}</div>`).join('')}</div>`).join('')}</div>`;
+      pBox.after(bDiv);
+    }
+  };
+
+  const modal = document.getElementById('matchModal');
+  if (modal && !document.getElementById('btnLockMatchModal')) {
+    const lk = document.createElement('button'); lk.id = 'btnLockMatchModal'; lk.type = 'button'; lk.className = 'btn btn-outline btn-sm';
+    lk.style.cssText = 'margin-bottom:8px;margin-left:6px;';
+    lk.onclick = () => { const curId = modal.dataset.curMatchId; if (curId && state.matches[curId]) { state.matches[curId].locked = !state.matches[curId].locked; saveState(); openMatchModal(curId); } };
+    const sb = document.getElementById('btnStopTimerModal'); if (sb) sb.after(lk);
+  }
+  const _prevOpen = openMatchModal;
+  openMatchModal = function(id) {
+    _prevOpen(id);
+    const m = state.matches[id], lk = document.getElementById('btnLockMatchModal');
+    if (lk && m) {
+      lk.textContent = m.locked ? '🔒 Déverrouiller score' : '🔓 Verrouiller score';
+      modal.querySelectorAll('input, select').forEach(el => { el.disabled = !!m.locked; });
+    }
+  };
+  renderAll();
+})();
+	
 </script>
 </body>
 </html>
