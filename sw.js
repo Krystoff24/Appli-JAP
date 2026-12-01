@@ -1,5 +1,5 @@
-const CACHE_NAME = 'jap-padel-pro-v50';
-const ASSETS = ['./', './index.html', './extensions.js?v=50', './manifest.json', './icon.png?v=2'];
+const CACHE_NAME = 'jap-padel-pro-v51';
+const ASSETS = ['./', './index.html', './extensions.js?v=51', './manifest.json', './icon.png?v=2'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
