@@ -1315,7 +1315,8 @@ function calcReverseStart() {
     const struct = finalizeSchedule(), totalM = struct.nodes.length;
     const doneM = struct.nodes.filter(n => state.matches[n.id].winner || state.matches[n.id].wo !== 'NONE').length;
     const pct = totalM ? Math.round((doneM / totalM) * 100) : 0;
-    const lastEst = totalM ? struct.nodes.at(totalM - 1).estTime : state.startTime;
+    const lastNode = totalM ? struct.nodes.at(totalM - 1) : null;
+    const lastEst = lastNode ? (lastNode.time || lastNode.estTime || state.startTime) : state.startTime;
 
     const dTab = document.getElementById('tab-direct');
     if (dTab && !document.body.classList.contains('tv-mode')) {
@@ -1329,21 +1330,23 @@ function calcReverseStart() {
       const groups = {};
       ko.forEach(n => { const k = n.tour.split(' - ').at(0); if (!groups[k]) groups[k] = new Array(); groups[k].push(state.matches[n.id]); });
       const bDiv = document.createElement('div'); bDiv.id = 'graphicBracketBox'; bDiv.className = 'card';
-      bDiv.innerHTML = `<div class="card-title">🏆 Arbre du Tableau Final</div><div class="bracket-wrap">${Object.keys(groups).map(r => `<div class="bracket-round"><div style="font-size:0.75rem;font-weight:800;color:var(--primary);text-align:center;">${r}</div>${groups[r].map(m => `<div class="bracket-match" style="${m.winner ? 'border-color:var(--success);background:#f0fdf4;' : ''}"><div>${getLabelForCode(m.srcA)}</div><div style="border-top:1px solid #e2e8f0;margin:4px 0;"></div><div>${getLabelForCode(m.srcB)}</div>${m.score ? `<div style="margin-top:4px;font-weight:800;color:var(--success);font-size:0.74rem;">${m.score}</div>` : `<div style="margin-top:4px;color:var(--muted);font-size:0.7rem;">~${m.estTime}</div>`}</div>`).join('')}</div>`).join('')}</div>`;
+      bDiv.innerHTML = `<div class="card-title">🏆 Arbre du Tableau Final</div><div class="bracket-wrap">${Object.keys(groups).map(r => `<div class="bracket-round"><div style="font-size:0.75rem;font-weight:800;color:var(--primary);text-align:center;">${r}</div>${groups[r].map(m => `<div class="bracket-match" style="${m.winner ? 'border-color:var(--success);background:#f0fdf4;' : ''}"><div>${getLabelForCode(m.srcA)}</div><div style="border-top:1px solid #e2e8f0;margin:4px 0;"></div><div>${getLabelForCode(m.srcB)}</div>${m.score ? `<div style="margin-top:4px;font-weight:800;color:var(--success);font-size:0.74rem;">${m.score}</div>` : `<div style="margin-top:4px;color:var(--muted);font-size:0.7rem;">~${m.time || m.estTime || ''}</div>`}</div>`).join('')}</div>`).join('')}</div>`;
       pBox.after(bDiv);
     }
   };
 
-  const modal = document.getElementById('matchModal');
-  if (modal && !document.getElementById('btnLockMatchModal')) {
-    const lk = document.createElement('button'); lk.id = 'btnLockMatchModal'; lk.type = 'button'; lk.className = 'btn btn-outline btn-sm';
-    lk.style.cssText = 'margin-bottom:8px;margin-left:6px;';
-    lk.onclick = () => { const curId = modal.dataset.curMatchId; if (curId && state.matches[curId]) { state.matches[curId].locked = !state.matches[curId].locked; saveState(); openMatchModal(curId); } };
-    const sb = document.getElementById('btnStopTimerModal'); if (sb) sb.after(lk);
-  }
   const _prevOpen = openMatchModal;
   openMatchModal = function(id) {
     _prevOpen(id);
+    const modal = document.getElementById('matchModal');
+    if (!modal) return;
+    if (!document.getElementById('btnLockMatchModal')) {
+      const lk = document.createElement('button'); lk.id = 'btnLockMatchModal'; lk.type = 'button'; lk.className = 'btn btn-outline btn-sm';
+      lk.style.cssText = 'margin-bottom:8px;margin-left:6px;';
+      lk.onclick = () => { const curId = modal.dataset.curMatchId; if (curId && state.matches[curId]) { state.matches[curId].locked = !state.matches[curId].locked; saveState(); openMatchModal(curId); } };
+      const pad = document.getElementById('tactileScorePad');
+      if (pad) pad.before(lk);
+    }
     const m = state.matches[id], lk = document.getElementById('btnLockMatchModal');
     if (lk && m) {
       lk.textContent = m.locked ? '🔒 Déverrouiller score' : '🔓 Verrouiller score';
@@ -1351,6 +1354,57 @@ function calcReverseStart() {
     }
   };
   renderAll();
+})();
+
+/* === LIAISON LIVE WI-FI (NTFY) & AFFICHAGE COLONNES TV === */
+(function initWifiTvSync() {
+  let activeEs = null, lastPushed = '';
+  function cleanRoom() { return (state.liveRoom || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, ''); }
+
+  function pushToTv() {
+    const r = cleanRoom(); if (!r || document.body.classList.contains('tv-mode')) return;
+    const payload = JSON.stringify({ state, ts: Date.now() });
+    if (payload === lastPushed) return;
+    lastPushed = payload;
+    fetch(`https://ntfy.sh{r}`, { method: 'POST', body: payload }).catch(() => {});
+  }
+
+  function listenFromPhone() {
+    const r = cleanRoom(); if (!r) return;
+    if (activeEs) activeEs.close();
+    activeEs = new EventSource(`https://ntfy.sh{r}/sse`);
+    activeEs.onmessage = ev => {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (msg && msg.message) {
+          const data = JSON.parse(msg.message);
+          if (data && data.state && document.body.classList.contains('tv-mode')) {
+            state = data.state; renderAll();
+          }
+        }
+      } catch (e) {}
+    };
+  }
+
+  const _origSaveTv = saveState;
+  saveState = function() { _origSaveTv(); pushToTv(); };
+
+  const roomIn = document.getElementById('cfgLiveRoom');
+  if (roomIn) roomIn.onchange = () => { state.liveRoom = roomIn.value.trim().toUpperCase(); saveState(); listenFromPhone(); pushToTv(); };
+  if (cleanRoom()) listenFromPhone();
+
+  const _origRenderTvCols = renderDirect;
+  renderDirect = function() {
+    _origRenderTvCols();
+    if (!document.body.classList.contains('tv-mode')) return;
+    const struct = finalizeSchedule(), openCourts = state.courts.filter(c => c.open);
+    const colsHtml = `<div style="display:grid;grid-template-columns:repeat(${Math.max(1, openCourts.length)},minmax(220px,1fr));gap:12px;margin-top:10px;">${openCourts.map(c => {
+      const cMatches = struct.nodes.map(n => state.matches[n.id]).filter(m => m && String(m.court) === String(c.id) && !m.winner && m.wo === 'NONE');
+      return `<div class="card" style="border-top:5px solid var(--primary);"><div style="font-weight:900;font-size:1rem;color:var(--primary);margin-bottom:8px;">🏟 ${c.name}</div>${cMatches.slice(0, 3).map((m, idx) => `<div style="padding:8px;margin-bottom:6px;border-radius:8px;background:${m.start ? '#dcfce7' : '#f8fafc'};border:1px solid ${m.start ? '#16a34a' : '#cbd5e1'};"><div style="font-size:0.72rem;font-weight:800;color:${m.start ? '#15803d' : '#64748b'};">${m.start ? '🟢 EN COURS' : (idx === 0 ? '🟡 À SUIVRE' : '⏳ ' + (m.time || ''))}</div><div style="font-weight:800;font-size:0.85rem;margin-top:2px;">${getLabelForCode(m.srcA)}</div><div style="font-size:0.72rem;color:#64748b;">vs</div><div style="font-weight:800;font-size:0.85rem;">${getLabelForCode(m.srcB)}</div></div>`).join('') || '<div style="color:var(--muted);font-size:0.8rem;">Piste libre</div>'}</div>`;
+    }).join('')}</div>`;
+    const listBox = document.getElementById('matchesList');
+    if (listBox) listBox.innerHTML = colsHtml;
+  };
 })();
 	
 </script>
