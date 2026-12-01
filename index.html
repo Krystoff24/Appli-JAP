@@ -1403,7 +1403,21 @@ function calcReverseStart() {
   const _origSaveTv = saveState;
   saveState = function() { _origSaveTv(); pushToTv(); };
 
-  const roomIn = document.getElementById('cfgLiveRoom');
+    const roomIn = document.getElementById('cfgLiveRoom');
+  if (roomIn) {
+    const stLbl = document.createElement('div'); stLbl.id = 'tvSyncStatus'; stLbl.style.cssText = 'font-size:0.72rem;font-weight:800;margin-top:4px;color:var(--primary);';
+    roomIn.after(stLbl);
+    const updateRoom = () => {
+      state.liveRoom = roomIn.value.trim().toUpperCase();
+      saveState(); pushToTv(); pollFromPhone();
+      stLbl.textContent = state.liveRoom ? `🟢 Canal actif : ${state.liveRoom}` : '';
+    };
+    roomIn.oninput = updateRoom; roomIn.onchange = updateRoom;
+    if (state.liveRoom) stLbl.textContent = `🟢 Canal actif : ${state.liveRoom}`;
+  }
+  const tvBtn = document.getElementById('btnTv');
+  if (tvBtn) tvBtn.addEventListener('click', () => setTimeout(() => { lastMsgId = ''; pollFromPhone(); renderAll(); }, 150));
+
   if (roomIn) roomIn.onchange = () => { state.liveRoom = roomIn.value.trim().toUpperCase(); saveState(); pushToTv(); pollFromPhone(); };
   const tvBtn = document.getElementById('btnTv');
   if (tvBtn) tvBtn.addEventListener('click', () => setTimeout(() => { lastMsgId = ''; pollFromPhone(); renderAll(); }, 150));
