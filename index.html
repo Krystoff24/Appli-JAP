@@ -1275,6 +1275,9 @@ function syncPadToScore() {
 const _origOpenMatchModal = openMatchModal;
 openMatchModal = function(id) {
   _origOpenMatchModal(id);
+  const modal = document.getElementById('matchModal');
+  if (modal) { modal.dataset.curMatchId = id; modal.style.display = ''; }
+
   const m = state.matches[id], parts = ((m && m.score) || '').split('/').map(x => x.replace(/[^0-9]/g, ''));
   if (document.getElementById('padA')) document.getElementById('padA').value = parts.at(0) || '';
   if (document.getElementById('padB')) document.getElementById('padB').value = parts.at(1) || '';
@@ -1282,8 +1285,8 @@ openMatchModal = function(id) {
   if (modal && !document.getElementById('btnStopTimerModal')) {
     const sb = document.createElement('button'); sb.id = 'btnStopTimerModal'; sb.type = 'button'; sb.className = 'btn btn-danger btn-sm';
     sb.style.marginBottom = '8px'; sb.textContent = '⏹️ Stopper le chrono (sans score)';
-    sb.onclick = () => { if (state.matches[id]) { state.matches[id].start = null; saveState(); renderAll(); modal.classList.remove('open'); modal.style.display = 'none'; } };
-    const pad = document.getElementById('tactileScorePad'); if (pad) pad.before(sb);
+    sb.onclick = () => { const curId = modal.dataset.curMatchId; if (curId && state.matches[curId]) { state.matches[curId].start = null; saveState(); renderAll(); modal.classList.remove('open'); } };
+	const pad = document.getElementById('tactileScorePad'); if (pad) pad.before(sb);
   }
   if (document.getElementById('btnStopTimerModal')) document.getElementById('btnStopTimerModal').style.display = (m && m.start) ? 'inline-block' : 'none';
 };
