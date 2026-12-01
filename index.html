@@ -1358,7 +1358,7 @@ function calcReverseStart() {
 
 /* === LIAISON LIVE WI-FI (NTFY) & AFFICHAGE COLONNES TV === */
 (function initWifiTvSync() {
-  let activeEs = null, lastPushed = '';
+  let lastPushed = '', lastMsgId = '';
   function cleanRoom() { return (state.liveRoom || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, ''); }
 
   function pushToTv() {
@@ -1379,7 +1379,6 @@ function calcReverseStart() {
     } catch (e) {}
   }
 
-  let lastMsgId = '';
   function pollFromPhone() {
     const r = cleanRoom();
     if (!r || !document.body.classList.contains('tv-mode')) return;
@@ -1391,11 +1390,8 @@ function calcReverseStart() {
         const last = JSON.parse(lines.at(lines.length - 1));
         if (last.id === lastMsgId) return;
         lastMsgId = last.id;
-        if (last.attachment && last.attachment.url) {
-          fetch(last.attachment.url).then(r2 => r2.text()).then(applyRemoteMsg).catch(() => {});
-        } else if (last.message) {
-          applyRemoteMsg(last.message);
-        }
+        if (last.attachment && last.attachment.url) fetch(last.attachment.url).then(r2 => r2.text()).then(applyRemoteMsg).catch(() => {});
+        else if (last.message) applyRemoteMsg(last.message);
       }).catch(() => {});
   }
   setInterval(pollFromPhone, 4000);
@@ -1403,7 +1399,7 @@ function calcReverseStart() {
   const _origSaveTv = saveState;
   saveState = function() { _origSaveTv(); pushToTv(); };
 
-    const roomIn = document.getElementById('cfgLiveRoom');
+  const roomIn = document.getElementById('cfgLiveRoom');
   if (roomIn) {
     const stLbl = document.createElement('div'); stLbl.id = 'tvSyncStatus'; stLbl.style.cssText = 'font-size:0.72rem;font-weight:800;margin-top:4px;color:var(--primary);';
     roomIn.after(stLbl);
@@ -1417,27 +1413,7 @@ function calcReverseStart() {
   }
   const tvBtn = document.getElementById('btnTv');
   if (tvBtn) tvBtn.addEventListener('click', () => setTimeout(() => { lastMsgId = ''; pollFromPhone(); renderAll(); }, 150));
-
-  if (roomIn) roomIn.onchange = () => { state.liveRoom = roomIn.value.trim().toUpperCase(); saveState(); pushToTv(); pollFromPhone(); };
-  const tvBtn = document.getElementById('btnTv');
-  if (tvBtn) tvBtn.addEventListener('click', () => setTimeout(() => { lastMsgId = ''; pollFromPhone(); renderAll(); }, 150));
-
-
-  const _origRenderTvCols = renderDirect;
-  renderDirect = function() {
-    _origRenderTvCols();
-    if (!document.body.classList.contains('tv-mode')) return;
-    const struct = finalizeSchedule(), openCourts = state.courts.filter(c => c.open);
-    const colsHtml = `<div style="display:grid;grid-template-columns:repeat(${Math.max(1, openCourts.length)},minmax(220px,1fr));gap:12px;margin-top:10px;">${openCourts.map(c => {
-      const cMatches = struct.nodes.map(n => state.matches[n.id]).filter(m => m && String(m.court) === String(c.id) && !m.winner && m.wo === 'NONE');
-      return `<div class="card" style="border-top:5px solid var(--primary);"><div style="font-weight:900;font-size:1rem;color:var(--primary);margin-bottom:8px;">🏟 ${c.name}</div>${cMatches.slice(0, 3).map((m, idx) => `<div style="padding:8px;margin-bottom:6px;border-radius:8px;background:${m.start ? '#dcfce7' : '#f8fafc'};border:1px solid ${m.start ? '#16a34a' : '#cbd5e1'};"><div style="font-size:0.72rem;font-weight:800;color:${m.start ? '#15803d' : '#64748b'};">${m.start ? '🟢 EN COURS' : (idx === 0 ? '🟡 À SUIVRE' : '⏳ ' + (m.time || ''))}</div><div style="font-weight:800;font-size:0.85rem;margin-top:2px;">${getLabelForCode(m.srcA)}</div><div style="font-size:0.72rem;color:#64748b;">vs</div><div style="font-weight:800;font-size:0.85rem;">${getLabelForCode(m.srcB)}</div></div>`).join('') || '<div style="color:var(--muted);font-size:0.8rem;">Piste libre</div>'}</div>`;
-    }).join('')}</div>`;
-    const listBox = document.getElementById('matchesList');
-    if (listBox) listBox.innerHTML = colsHtml;
-  };
 })();
-
-	
 </script>
 </body>
 </html>
