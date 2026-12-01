@@ -171,19 +171,23 @@ renderDirect = function() {
       }
     } catch (e) {}
   }
-  function pollFromPhone() {
+    function pollFromPhone() {
     var r = cleanRoom();
     if (!document.body.classList.contains('tv-mode')) return;
     if (!r) { updateTvBanner('⚠️ Entrez le Code Canal dans Accueil avant de passer en mode TV'); return; }
-    fetch('https://ntfy.sh_' + r + '/json?poll=1&since=2h').then(function(res) { return res.text(); }).then(function(txt) {
-      var lines = txt.trim().split('\n').filter(Boolean);
-      if (!lines.length) { updateTvBanner('⏳ Canal ' + r + ' connecté • En attente du téléphone...'); return; }
-      var last = JSON.parse(lines[lines.length - 1]);
-      if (last.id === lastMsgId) return;
-      lastMsgId = last.id;
-      if (last.message) applyRemote(last.message);
-    }).catch(function() { updateTvBanner('⚠️ Vérifiez la connexion Wi-Fi de la télé'); });
+    fetch('https://ntfy.sh_' + r + '/raw?poll=1&since=2h', { cache: 'no-store' })
+      .then(function(res) { return res.text(); })
+      .then(function(txt) {
+        var lines = txt.trim().split('\n').filter(Boolean);
+        if (!lines.length) { updateTvBanner('⏳ Canal ' + r + ' connecté • En attente du téléphone...'); return; }
+        var lastLine = lines[lines.length - 1];
+        if (lastLine === lastMsgId) return;
+        lastMsgId = lastLine;
+        applyRemote(lastLine);
+      })
+      .catch(function() { updateTvBanner('⚠️ Vérifiez la connexion Wi-Fi de la télé'); });
   }
+
   setInterval(function() { if (document.body.classList.contains('tv-mode')) pollFromPhone(); else pushToTv(false); }, 3000);
   var _origSaveTv = saveState;
   saveState = function() { _origSaveTv(); pushToTv(true); };
