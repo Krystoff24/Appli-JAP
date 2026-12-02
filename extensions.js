@@ -1,16 +1,16 @@
 (function() {
+  if (typeof state === 'undefined') return;
   var extra = { A1:{label:'A1 (3 sets 6j)',dur:95,rest:30}, A2:{label:'A2 (3 sets 6j pt dec.)',dur:90,rest:30}, B1:{label:'B1 (2 sets 6j + SJD)',dur:65,rest:30}, B2:{label:'B2 (2 sets 6j pt dec)',dur:60,rest:30}, C1:{label:'C1 (2 sets 4j + SJD)',dur:45,rest:15}, C2:{label:'C2 (2 sets 4j pt dec)',dur:40,rest:15}, D1:{label:'D1 (1 set 9j)',dur:35,rest:15}, D2:{label:'D2 (1 set 9j pt dec.)',dur:30,rest:15}, E:{label:'E (1 set 10 pts)',dur:15,rest:15}, F:{label:'F (2 sets 10 pts)',dur:25,rest:15} };
-  if (window.state) {
-    if (!state.formats) state.formats = {};
-    Object.keys(extra).forEach(function(k) { if (!state.formats[k]) state.formats[k] = extra[k]; });
-  }
+  if (!state.formats) state.formats = {};
+  Object.keys(extra).forEach(function(k) { if (!state.formats[k]) state.formats[k] = extra[k]; });
+  if (typeof renderAll === 'function') renderAll();
 
   function toMins(s) { var p = String(s || '09:00').split(':'); return (parseInt(p[0], 10) || 9) * 60 + (parseInt(p[1], 10) || 0); }
   function fromMins(m) { return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
 
   window.computeAllSlots = function(customStart) {
-    var startM = toMins(customStart || (window.state && state.startTime) || '09:00');
-    var courts = (window.state && state.courts || []).filter(function(c) { return c.open; });
+    var startM = toMins(customStart || state.startTime || '09:00');
+    var courts = (state.courts || []).filter(function(c) { return c.open; });
     if (!courts.length) courts = [{ id: 1, open: true }];
     var cNext = {}, tNext = {}, maxEnd = startM, map = {};
     courts.forEach(function(c) { cNext[String(c.id)] = startM; });
@@ -36,8 +36,8 @@
 
   window.calcReverseStart = function(silent) {
     var limIn = document.getElementById('cfgEndLimit');
-    var lim = limIn ? limIn.value : (window.state && state.endLimit);
-    if (!lim) { if (window.state) state.endLimit = ''; return; }
+    var lim = limIn ? limIn.value : state.endLimit;
+    if (!lim) { state.endLimit = ''; return; }
     state.endLimit = lim;
     var sim = computeAllSlots('08:00');
     var ideal = Math.max(360, toMins(lim) - sim.dur);
@@ -58,12 +58,11 @@
 
   document.addEventListener('change', function(e) {
     if (e.target && (e.target.id === 'cfgFormat' || e.target.id === 'cfgEpreuve' || e.target.id === 'cfgEndLimit')) {
-      if (window.state && state.endLimit) calcReverseStart(false);
+      if (state.endLimit) calcReverseStart(false);
     }
   });
 
   setInterval(function() {
-    if (!window.state) return;
     var startIn = document.getElementById('cfgStart');
     if (startIn && !document.getElementById('extConfigBoxes')) {
       var wrap = document.createElement('div'); wrap.id = 'extConfigBoxes';
