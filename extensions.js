@@ -1,12 +1,5 @@
 (function() {
   if (typeof state === 'undefined') return;
-    document.addEventListener('click', function(e) {
-    var b = e.target.closest('button');
-    if (b && b.getAttribute('onclick') && b.getAttribute('onclick').indexOf('(') !== -1) {
-      var m = b.getAttribute('onclick').match(/\(['"]([^'"]+)['"]\)/);
-      if (m && state.matches && state.matches[m[1]]) window._lastOpenedMatchId = m[1];
-    }
-  }, true);
   var extra = { A1:{label:'A1 (3 sets 6j)',dur:95,rest:30}, A2:{label:'A2 (3 sets 6j pt dec.)',dur:90,rest:30}, B1:{label:'B1 (2 sets 6j + SJD)',dur:65,rest:30}, B2:{label:'B2 (2 sets 6j pt dec)',dur:60,rest:30}, C1:{label:'C1 (2 sets 4j + SJD)',dur:45,rest:15}, C2:{label:'C2 (2 sets 4j pt dec)',dur:40,rest:15}, D1:{label:'D1 (1 set 9j)',dur:35,rest:15}, D2:{label:'D2 (1 set 9j pt dec.)',dur:30,rest:15}, E:{label:'E (1 set 10 pts)',dur:15,rest:15}, F:{label:'F (2 sets 10 pts)',dur:25,rest:15} };
   if (!state.formats) state.formats = {};
   Object.keys(extra).forEach(function(k) { if (!state.formats[k]) state.formats[k] = extra[k]; });
@@ -44,7 +37,7 @@
     return { dur: Math.max(0, maxEnd - startM), endM: maxEnd, map: map, nodes: nodes };
   };
 
-  window.calcReverseStart = function(silent) {
+   window.calcReverseStart = function(silent) {
     var limIn = document.getElementById('cfgEndLimit');
     var lim = limIn ? limIn.value : state.endLimit;
     if (!lim) { state.endLimit = ''; return; }
@@ -58,9 +51,21 @@
     if (!silent && typeof saveState === 'function') { saveState(); if (typeof renderAll === 'function') renderAll(); }
   };
 
+  window.syncPad = function() {
+    var modal = document.getElementById('matchModal'); if (!modal) return;
+    var a = document.getElementById('padA').value, b = document.getElementById('padB').value;
+    var sc = modal.querySelector('input[type="text"]');
+    if (sc && a !== '' && b !== '') { sc.value = a + '/' + b; sc.dispatchEvent(new Event('input', { bubbles: true })); }
+  };
+
   document.addEventListener('click', function(e) {
-    var btn = e.target.closest('button'); if (!btn) return;
-    var t = (btn.textContent || '').toLowerCase();
+    var b = e.target.closest('button'); if (!b) return;
+    var oc = b.getAttribute('onclick') || '';
+    if (oc.indexOf('(') !== -1) {
+      var m = oc.match(/\(['"]([^'"]+)['"]\)/);
+      if (m && state.matches && state.matches[m[1]]) window._lastOpenedMatchId = m[1];
+    }
+    var t = (b.textContent || '').toLowerCase();
     if (t.indexOf('pay') !== -1 || t.indexOf('encais') !== -1 || t.indexOf('valid') !== -1) {
       setTimeout(function() { if (typeof renderAll === 'function') renderAll(); }, 60);
     }
@@ -72,27 +77,17 @@
     }
   });
 
-    document.addEventListener('input', function(e) {
+  document.addEventListener('input', function(e) {
     var modal = document.getElementById('matchModal');
     if (!modal || !modal.classList.contains('open')) return;
     if (e.target && e.target.tagName === 'INPUT' && e.target.type === 'text') {
-      var val = e.target.value.trim();
-      var sets = val.split(/[\s,;]+/).filter(Boolean);
-      var sA = 0, sB = 0;
+      var sets = e.target.value.trim().split(/[\s,;]+/).filter(Boolean), sA = 0, sB = 0;
       sets.forEach(function(st) {
         var m = st.match(/^(\d+)\s*[\/\-:]\s*(\d+)$/);
-        if (m) {
-          var a = parseInt(m[1], 10), b = parseInt(m[2], 10);
-          if (a > b) sA++; else if (b > a) sB++;
-        }
+        if (m) { var a = parseInt(m[1], 10), b = parseInt(m[2], 10); if (a > b) sA++; else if (b > a) sB++; }
       });
-      var winSel = Array.from(modal.querySelectorAll('select')).find(function(s) {
-        return Array.from(s.options).some(function(o) { return o.value === 'A'; });
-      });
-      if (winSel && (sA > 0 || sB > 0) && sA !== sB) {
-        winSel.value = sA > sB ? 'A' : 'B';
-        winSel.dispatchEvent(new Event('change', { bubbles: true }));
-      }
+      var winSel = Array.from(modal.querySelectorAll('select')).find(function(s) { return Array.from(s.options).some(function(o) { return o.value === 'A'; }); });
+      if (winSel && (sA > 0 || sB > 0) && sA !== sB) { winSel.value = sA > sB ? 'A' : 'B'; winSel.dispatchEvent(new Event('change', { bubbles: true })); }
     }
   }, true);
 
@@ -121,7 +116,7 @@
       startIn.parentElement.parentElement.after(wrap);
     }
 
-    var cfgTab = document.getElementById('tab-config');
+        var cfgTab = document.getElementById('tab-config');
     if (cfgTab && !document.getElementById('copyrightFooter')) {
       var f = document.createElement('div'); f.id = 'copyrightFooter';
       f.style.cssText = 'text-align:center;font-size:0.72rem;color:var(--muted);margin:14px 0 6px;padding:8px;border-top:1px solid var(--border);';
@@ -169,21 +164,7 @@
       }).join('') + '</div></div>';
     }
 
-    var modal = document.getElementById('matchModal');
-    if (modal && modal.classList.contains('open') && !document.getElementById('tactileScorePad')) {
-      var pad = document.createElement('div'); pad.id = 'tactileScorePad';
-      pad.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0;padding:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;text-align:center;';
-      pad.innerHTML = '<div><div style="font-size:0.75rem;font-weight:800;">Équipe A</div><div style="display:flex;gap:4px;justify-content:center;margin:4px 0;"><button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById(\'padA\').value=9;syncPad()">9</button><button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById(\'padA\').value=8;syncPad()">8</button><button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById(\'padA\').value=7;syncPad()">7</button><button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById(\'padA\').value=6;syncPad()">6</button></div><input type="number" id="padA" style="width:56px;height:40px;font-size:1.3rem;font-weight:900;text-align:center;" oninput="syncPad()"></div><div><div style="font-size:0.75rem;font-weight:800;">Équipe B</div><div style="display:flex;gap:4px;justify-content:center;margin:4px 0;"><button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById(\'padB\').value=9;syncPad()">9</button><button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById(\'padB\').value=8;syncPad()">8</button><button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById(\'padB\').value=7;syncPad()">7</button><button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById(\'padB\').value=6;syncPad()">6</button></div><input type="number" id="padB" style="width:56px;height:40px;font-size:1.3rem;font-weight:900;text-align:center;" oninput="syncPad()"></div>';
-      var firstSel = modal.querySelector('select');
-      if (firstSel && firstSel.parentElement) firstSel.parentElement.before(pad);
-      window.syncPad = function() {
-        var a = document.getElementById('padA').value, b = document.getElementById('padB').value;
-        var sc = modal.querySelector('input[type="text"]');
-        if (sc && a !== '' && b !== '') { sc.value = a + '/' + b; sc.dispatchEvent(new Event('input', { bubbles: true })); }
-      };
-    }
-
-            var modal = document.getElementById('matchModal');
+       var modal = document.getElementById('matchModal');
     if (modal && modal.classList.contains('open')) {
       var curId = window._lastOpenedMatchId;
       var mObj = curId && state.matches ? state.matches[curId] : null;
@@ -195,18 +176,22 @@
         if (document.getElementById('padB')) document.getElementById('padB').value = '';
       }
       if (!document.getElementById('modalActionBarExt')) {
-if (!document.getElementById('modalActionBarExt')) {
-        var bar = document.createElement('div'); bar.id = 'modalActionBarExt';
-        bar.style.cssText = 'display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;';
+        var bar2 = document.createElement('div'); bar2.id = 'modalActionBarExt';
+        bar2.style.cssText = 'display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;';
         var sb = document.createElement('button'); sb.id = 'btnStopTimerModal'; sb.type = 'button'; sb.className = 'btn btn-danger';
         sb.style.cssText = 'flex:1;padding:10px 12px;font-size:0.88rem;font-weight:800;'; sb.innerHTML = '⏹️ Stopper chrono';
         sb.onclick = function() { var id = window._lastOpenedMatchId; if (id && state.matches[id]) { state.matches[id].start = null; if (typeof saveState === 'function') saveState(); if (typeof renderAll === 'function') renderAll(); modal.classList.remove('open'); } };
         var lk = document.createElement('button'); lk.id = 'btnLockMatchModal'; lk.type = 'button'; lk.className = 'btn btn-outline';
         lk.style.cssText = 'flex:1;padding:10px 12px;font-size:0.88rem;font-weight:800;border-width:2px;';
         lk.onclick = function() { var id = window._lastOpenedMatchId; if (id && state.matches[id]) { state.matches[id].locked = !state.matches[id].locked; if (typeof saveState === 'function') saveState(); } };
-        bar.appendChild(sb); bar.appendChild(lk);
+        bar2.appendChild(sb); bar2.appendChild(lk);
+
+        var pad = document.createElement('div'); pad.id = 'tactileScorePad';
+        pad.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0;padding:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;text-align:center;';
+        pad.innerHTML = '<div><div style="font-size:0.75rem;font-weight:800;">Équipe A</div><div style="display:flex;gap:4px;justify-content:center;margin:4px 0;"><button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById(\'padA\').value=9;syncPad()">9</button><button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById(\'padA\').value=8;syncPad()">8</button><button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById(\'padA\').value=7;syncPad()">7</button><button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById(\'padA\').value=6;syncPad()">6</button></div><input type="number" id="padA" style="width:56px;height:40px;font-size:1.3rem;font-weight:900;text-align:center;" oninput="syncPad()"></div><div><div style="font-size:0.75rem;font-weight:800;">Équipe B</div><div style="display:flex;gap:4px;justify-content:center;margin:4px 0;"><button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById(\'padB\').value=9;syncPad()">9</button><button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById(\'padB\').value=8;syncPad()">8</button><button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById(\'padB\').value=7;syncPad()">7</button><button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById(\'padB\').value=6;syncPad()">6</button></div><input type="number" id="padB" style="width:56px;height:40px;font-size:1.3rem;font-weight:900;text-align:center;" oninput="syncPad()"></div>';
+
         var firstSel = modal.querySelector('select');
-        if (firstSel && firstSel.parentElement) firstSel.parentElement.before(bar);
+        if (firstSel && firstSel.parentElement) { firstSel.parentElement.before(bar2); firstSel.parentElement.before(pad); }
       }
       var sb2 = document.getElementById('btnStopTimerModal'), lk2 = document.getElementById('btnLockMatchModal');
       if (sb2) sb2.style.display = (mObj && mObj.start) ? 'inline-flex' : 'none';
@@ -217,6 +202,6 @@ if (!document.getElementById('modalActionBarExt')) {
         modal.querySelectorAll('input, select').forEach(function(el) { el.disabled = !!mObj.locked; });
       }
     }
-
-}, 800);
+  }, 800);
 })();
+ 
