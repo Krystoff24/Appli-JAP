@@ -65,40 +65,57 @@ document.addEventListener('click', function(e) {
   }
 }, true);
 
-/* === 2. RECALCUL HORAIRE AUTOMATIQUE EN TEMPS REEL === */
+/* === 2. RECALCUL HORAIRE PLANNING & DIRECT === */
 if (typeof finalizeSchedule === 'function') {
   var _origFinalizeSched = finalizeSchedule;
   finalizeSchedule = function() {
     var struct = _origFinalizeSched();
-    var nowDate = new Date();
-    var nowMins = nowDate.getHours() * 60 + nowDate.getMinutes();
-    var courtEnd = {}, teamEnd = {};
-    struct.nodes.forEach(function(n) {
-      var m = state.matches[n.id];
-      if (!m) return;
-      var fmt = state.formats[m.format] || { dur: 45, rest: 15 };
-      var cId = String(m.court || 'auto');
-      if (m.winner || m.wo !== 'NONE') {
-        var fin = m.endTime ? timeToMins(m.endTime) : (m.start ? Math.min(nowMins, Math.round(m.start / 60000) % 1440 + fmt.dur) : timeToMins(m.time || state.startTime) + fmt.dur);
-        if (cId !== 'auto') courtEnd[cId] = Math.max(courtEnd[cId] || 0, fin);
-        if (m.srcA) teamEnd[m.srcA] = Math.max(teamEnd[m.srcA] || 0, fin + fmt.rest);
-        if (m.srcB) teamEnd[m.srcB] = Math.max(teamEnd[m.srcB] || 0, fin + fmt.rest);
-      } else if (m.start) {
-        var stDate = new Date(m.start);
-        var estFin = Math.max(stDate.getHours() * 60 + stDate.getMinutes() + fmt.dur, nowMins + 5);
-        if (cId !== 'auto') courtEnd[cId] = Math.max(courtEnd[cId] || 0, estFin);
-        if (m.srcA) teamEnd[m.srcA] = Math.max(teamEnd[m.srcA] || 0, estFin + fmt.rest);
-        if (m.srcB) teamEnd[m.srcB] = Math.max(teamEnd[m.srcB] || 0, estFin + fmt.rest);
-      } else {
-        var base = timeToMins(m.time || n.time || state.startTime);
-        var nextAvail = Math.max(base, (cId !== 'auto' ? (courtEnd[cId] || 0) : 0), (teamEnd[m.srcA] || 0), (teamEnd[m.srcB] || 0));
-        m.time = String(Math.floor(nextAvail / 60) % 24).padStart(2, '0') + ':' + String(nextAvail % 60).padStart(2, '0');
+    try {
+      var startMins = timeToMins(state.startTime || '09:00');
+      var openCourts = (state.courts || []).filter(function(c) { return c.open; });
+      if (!openCourts.length) openCourts = [{ id: 1, name: 'Terrain 1', open: true }];
+      var courtNext = {};
+      openCourts.forEach(function(c) { courtNext[String(c.id)] = startMins; });
+      var teamNext = {};
+
+      struct.nodes.forEach(function(n) {
+        var m = state.matches[n.id];
+        if (!m) return;
+        var fmt = state.formats[m.format || state.defFormat || 'C1'] || { dur: 45, rest: 15 };
+        var dur = Number(fmt.dur) || 45;
+        var rest = Number(fmt.rest) || 15;
+
+        var chosenId = String(m.court || '');
+        if (!chosenId || chosenId === 'auto' || courtNext[chosenId] === undefined) {
+          chosenId = String(openCourts[0].id);
+          openCourts.forEach(function(c) {
+            if (courtNext[String(c.id)] < courtNext[chosenId]) chosenId = String(c.id);
+          });
+        }
+
+        var tA = m.srcA ? (teamNext[m.srcA] || startMins) : startMins;
+        var tB = m.srcB ? (teamNext[m.srcB] || startMins) : startMins;
+        var slot = Math.max(startMins, courtNext[chosenId], tA, tB);
+
+        if (m.start) {
+          var sd = new Date(m.start);
+          var realStart = sd.getHours() * 60 + sd.getMinutes();
+          if (realStart >= startMins - 60) slot = realStart;
+        }
+
+        var hh = String(Math.floor(slot / 60) % 24).padStart(2, '0');
+        var mm = String(slot % 60).padStart(2, '0');
+        m.time = hh + ':' + mm;
         n.time = m.time;
-        if (cId !== 'auto') courtEnd[cId] = nextAvail + fmt.dur;
-        if (m.srcA) teamEnd[m.srcA] = nextAvail + fmt.dur + fmt.rest;
-        if (m.srcB) teamEnd[m.srcB] = nextAvail + fmt.dur + fmt.rest;
-      }
-    });
+        n.estTime = m.time;
+        if (!m.court || m.court === 'auto') m.autoCourt = chosenId;
+
+        var endSlot = slot + dur;
+        courtNext[chosenId] = endSlot;
+        if (m.srcA) teamNext[m.srcA] = endSlot + rest;
+        if (m.srcB) teamNext[m.srcB] = endSlot + rest;
+      });
+    } catch (e) {}
     return struct;
   };
 }
