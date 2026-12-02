@@ -134,48 +134,50 @@ function syncPadToScore() {
   }
 }
 
-var _origOpenMatchModal = openMatchModal;
-openMatchModal = function(id) {
-  _origOpenMatchModal(id);
-  var modal = document.getElementById('matchModal'); if (!modal) return;
-  modal.dataset.curMatchId = id;
-  var m = state.matches[id];
-  if (!document.getElementById('modalActionBarExt')) {
-    var bar = document.createElement('div'); bar.id = 'modalActionBarExt';
-    bar.style.cssText = 'display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;';
-    var sb = document.createElement('button'); sb.id = 'btnStopTimerModal'; sb.type = 'button'; sb.className = 'btn btn-danger';
-    sb.style.cssText = 'flex:1;padding:10px 12px;font-size:0.88rem;font-weight:800;'; sb.innerHTML = '⏹️ Stopper chrono';
-    sb.onclick = function() { var c = modal.dataset.curMatchId; if (c && state.matches[c]) { state.matches[c].start = null; saveState(); renderAll(); modal.classList.remove('open'); } };
-    var lk = document.createElement('button'); lk.id = 'btnLockMatchModal'; lk.type = 'button'; lk.className = 'btn btn-outline';
-    lk.style.cssText = 'flex:1;padding:10px 12px;font-size:0.88rem;font-weight:800;border-width:2px;';
-    lk.onclick = function() { var c = modal.dataset.curMatchId; if (c && state.matches[c]) { state.matches[c].locked = !state.matches[c].locked; saveState(); openMatchModal(c); } };
-    bar.appendChild(sb); bar.appendChild(lk);
+if (typeof openMatchModal === 'function') {
+  var _origOpenMatchModal = openMatchModal;
+  openMatchModal = function(id) {
+    _origOpenMatchModal(id);
+    var modal = document.getElementById('matchModal'); if (!modal) return;
+    modal.dataset.curMatchId = id;
+    var m = state.matches[id];
+    if (!document.getElementById('modalActionBarExt')) {
+      var bar = document.createElement('div'); bar.id = 'modalActionBarExt';
+      bar.style.cssText = 'display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;';
+      var sb = document.createElement('button'); sb.id = 'btnStopTimerModal'; sb.type = 'button'; sb.className = 'btn btn-danger';
+      sb.style.cssText = 'flex:1;padding:10px 12px;font-size:0.88rem;font-weight:800;'; sb.innerHTML = '⏹️ Stopper chrono';
+      sb.onclick = function() { var c = modal.dataset.curMatchId; if (c && state.matches[c]) { state.matches[c].start = null; saveState(); renderAll(); modal.classList.remove('open'); } };
+      var lk = document.createElement('button'); lk.id = 'btnLockMatchModal'; lk.type = 'button'; lk.className = 'btn btn-outline';
+      lk.style.cssText = 'flex:1;padding:10px 12px;font-size:0.88rem;font-weight:800;border-width:2px;';
+      lk.onclick = function() { var c = modal.dataset.curMatchId; if (c && state.matches[c]) { state.matches[c].locked = !state.matches[c].locked; saveState(); openMatchModal(c); } };
+      bar.appendChild(sb); bar.appendChild(lk);
 
-    var pad = document.createElement('div'); pad.id = 'tactileScorePad'; pad.className = 'tactile-pad';
-    pad.innerHTML = '<div><div style="font-size:0.75rem;font-weight:800;">Équipe A</div><div style="display:flex;gap:4px;justify-content:center;margin:4px 0;"><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'A\',9)">9</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'A\',8)">8</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'A\',7)">7</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'A\',6)">6</button></div><input type="number" id="padA" class="tactile-num" inputmode="numeric" oninput="syncPadToScore()"></div><div><div style="font-size:0.75rem;font-weight:800;">Équipe B</div><div style="display:flex;gap:4px;justify-content:center;margin:4px 0;"><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'B\',9)">9</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'B\',8)">8</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'B\',7)">7</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'B\',6)">6</button></div><input type="number" id="padB" class="tactile-num" inputmode="numeric" oninput="syncPadToScore()"></div>';
+      var pad = document.createElement('div'); pad.id = 'tactileScorePad'; pad.className = 'tactile-pad';
+      pad.innerHTML = '<div><div style="font-size:0.75rem;font-weight:800;">Équipe A</div><div style="display:flex;gap:4px;justify-content:center;margin:4px 0;"><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'A\',9)">9</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'A\',8)">8</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'A\',7)">7</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'A\',6)">6</button></div><input type="number" id="padA" class="tactile-num" inputmode="numeric" oninput="syncPadToScore()"></div><div><div style="font-size:0.75rem;font-weight:800;">Équipe B</div><div style="display:flex;gap:4px;justify-content:center;margin:4px 0;"><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'B\',9)">9</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'B\',8)">8</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'B\',7)">7</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'B\',6)">6</button></div><input type="number" id="padB" class="tactile-num" inputmode="numeric" oninput="syncPadToScore()"></div>';
 
-    var firstSel = modal.querySelector('select');
-    if (firstSel && firstSel.parentElement) { firstSel.parentElement.before(bar); firstSel.parentElement.before(pad); }
-    if (!modal.querySelector('input[type="text"]')) {
-      var scDiv = document.createElement('div'); scDiv.style.marginBottom = '8px';
-      scDiv.innerHTML = '<label style="font-weight:800;font-size:0.8rem;">Score (ex: 6/4 6/3 ou 9/7)</label><input type="text" id="extScoreInput" placeholder="Ex: 6/4 6/3">';
-      pad.after(scDiv);
+      var firstSel = modal.querySelector('select');
+      if (firstSel && firstSel.parentElement) { firstSel.parentElement.before(bar); firstSel.parentElement.before(pad); }
+      if (!modal.querySelector('input[type="text"]')) {
+        var scDiv = document.createElement('div'); scDiv.style.marginBottom = '8px';
+        scDiv.innerHTML = '<label style="font-weight:800;font-size:0.8rem;">Score (ex: 6/4 6/3 ou 9/7)</label><input type="text" id="extScoreInput" placeholder="Ex: 6/4 6/3">';
+        pad.after(scDiv);
+      }
     }
-  }
-  var parts = ((m && m.score) || '').split('/').map(function(x) { return x.replace(/[^0-9]/g, ''); });
-  if (document.getElementById('padA')) document.getElementById('padA').value = parts[0] || '';
-  if (document.getElementById('padB')) document.getElementById('padB').value = parts[1] || '';
-  var scIn2 = document.getElementById('extScoreInput') || modal.querySelector('input[type="text"]');
-  if (scIn2 && m) scIn2.value = m.score || '';
-  var sb2 = document.getElementById('btnStopTimerModal'), lk2 = document.getElementById('btnLockMatchModal');
-  if (sb2) sb2.style.display = (m && m.start) ? 'inline-flex' : 'none';
-  if (lk2 && m) {
-    lk2.innerHTML = m.locked ? '🔒 Déverrouiller' : '🔓 Verrouiller';
-    lk2.style.borderColor = m.locked ? 'var(--danger)' : 'var(--primary)';
-    lk2.style.color = m.locked ? 'var(--danger)' : 'var(--primary)';
-    modal.querySelectorAll('input, select').forEach(function(el) { el.disabled = !!m.locked; });
-  }
-};
+    var parts = ((m && m.score) || '').split('/').map(function(x) { return x.replace(/[^0-9]/g, ''); });
+    if (document.getElementById('padA')) document.getElementById('padA').value = parts[0] || '';
+    if (document.getElementById('padB')) document.getElementById('padB').value = parts[1] || '';
+    var scIn2 = document.getElementById('extScoreInput') || modal.querySelector('input[type="text"]');
+    if (scIn2 && m) scIn2.value = m.score || '';
+    var sb2 = document.getElementById('btnStopTimerModal'), lk2 = document.getElementById('btnLockMatchModal');
+    if (sb2) sb2.style.display = (m && m.start) ? 'inline-flex' : 'none';
+    if (lk2 && m) {
+      lk2.innerHTML = m.locked ? '🔒 Déverrouiller' : '🔓 Verrouiller';
+      lk2.style.borderColor = m.locked ? 'var(--danger)' : 'var(--primary)';
+      lk2.style.color = m.locked ? 'var(--danger)' : 'var(--primary)';
+      modal.querySelectorAll('input, select').forEach(function(el) { el.disabled = !!m.locked; });
+    }
+  };
+}
 
 var _origSaveMatchModal = typeof saveMatchModal === 'function' ? saveMatchModal : null;
 if (_origSaveMatchModal) {
