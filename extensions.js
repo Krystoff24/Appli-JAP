@@ -18,7 +18,7 @@
   state.formats = ordered;
 
   var st = document.createElement('style');
-  st.textContent = 'body.sun-mode{background:#fff!important;color:#000!important;}body.sun-mode .card{border:2px solid #000!important;}body.sun-mode header{background:#000!important;}body.night-mode{background:#0f172a!important;color:#f1f5f9!important;}body.night-mode .card{background:#1e293b!important;border-color:#334155!important;color:#f1f5f9!important;}.tactile-pad{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0;padding:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;text-align:center;}.tactile-num{width:64px;height:44px;font-size:1.4rem;font-weight:900;text-align:center;border:2px solid var(--primary);border-radius:8px;}.bracket-wrap{display:flex;gap:12px;overflow-x:auto;padding:8px 2px;}.bracket-round{min-width:200px;display:flex;flex-direction:column;justify-content:space-around;gap:8px;}.bracket-match{background:#fff;border:2px solid var(--primary);border-radius:8px;padding:8px;font-size:0.78rem;}.prog-bar-wrap{background:#e2e8f0;border-radius:99px;height:10px;overflow:hidden;margin-top:6px;}.prog-bar-fill{background:var(--success);height:100%;transition:width 0.3s;}';
+  st.textContent = 'body.sun-mode{background:#fff!important;color:#000!important;}body.sun-mode .card{border:2px solid #000!important;}body.sun-mode header{background:#000!important;}body.night-mode{background:#0f172a!important;color:#f1f5f9!important;}body.night-mode .card{background:#1e293b!important;border-color:#334155!important;color:#f1f5f9!important;}.tactile-pad{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0;padding:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;text-align:center;}.tactile-num{width:64px;height:44px;font-size:1.4rem;font-weight:900;text-align:center;border:2px solid var(--primary);border-radius:8px;}.prog-bar-wrap{background:#e2e8f0;border-radius:99px;height:10px;overflow:hidden;margin-top:6px;}.prog-bar-fill{background:var(--success);height:100%;transition:width 0.3s;}';
   document.head.appendChild(st);
 
   var hdr = document.querySelector('header');
@@ -43,7 +43,7 @@
   var startIn = document.getElementById('cfgStart');
   if (startIn && !document.getElementById('extConfigBoxes')) {
     var wrap = document.createElement('div'); wrap.id = 'extConfigBoxes';
-    wrap.innerHTML = '<div style="margin-top:8px;padding:8px;background:#fefce8;border:1px solid #fde047;border-radius:8px;font-size:0.78rem;"><label style="color:#854d0e;">Retro-planning : Heure limite rendu terrains</label><div style="display:flex;gap:6px;"><input type="time" id="cfgEndLimit" value="' + (state.endLimit || '') + '"><button type="button" class="btn btn-warning btn-sm" onclick="calcReverseStart()">Calculer debut</button></div><div id="revMsg" style="margin-top:4px;font-weight:700;color:#854d0e;"></div></div><div style="margin-top:8px;padding:8px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;font-size:0.78rem;"><label style="color:var(--primary);">Liaison Wi-Fi Tele Club-House (Code Canal)</label><input type="text" id="cfgLiveRoom" placeholder="Ex: PADEL24" value="' + (state.liveRoom || '') + '"><div id="tvSyncStatus" style="font-size:0.72rem;font-weight:800;margin-top:4px;color:var(--primary);"></div></div>';
+    wrap.innerHTML = '<div style="margin-top:8px;padding:8px;background:#fefce8;border:1px solid #fde047;border-radius:8px;font-size:0.78rem;"><label style="color:#854d0e;">Rétro-planning : Heure limite rendu terrains</label><div style="display:flex;gap:6px;"><input type="time" id="cfgEndLimit" value="' + (state.endLimit || '') + '" onchange="calcReverseStart()"><button type="button" class="btn btn-warning btn-sm" onclick="calcReverseStart()">Calculer début</button></div><div id="revMsg" style="margin-top:4px;font-weight:700;color:#854d0e;"></div></div>';
     startIn.parentElement.parentElement.after(wrap);
   }
 
@@ -51,11 +51,12 @@
   if (cfgTab && !document.getElementById('copyrightFooter')) {
     var f = document.createElement('div'); f.id = 'copyrightFooter';
     f.style.cssText = 'text-align:center;font-size:0.72rem;color:var(--muted);margin:14px 0 6px;padding:8px;border-top:1px solid var(--border);';
-    f.innerHTML = '© 2026 <strong>Christophe COUSTILLAS</strong> — Tous droits reserves';
+    f.innerHTML = '© 2026 <strong>Christophe COUSTILLAS</strong> — Tous droits réservés';
     cfgTab.appendChild(f);
   }
 })();
-/* === 1. REPARATION PAIEMENT CAISSE === */
+
+/* === PAIEMENT CAISSE & CALCUL HORAIRE === */
 document.addEventListener('click', function(e) {
   var btn = e.target.closest('button');
   if (!btn) return;
@@ -65,86 +66,61 @@ document.addEventListener('click', function(e) {
   }
 }, true);
 
-/* === 2. RECALCUL HORAIRE AU FIL DE L'EAU & RETRO-PLANNING DYNAMIQUE === */
-function computeTheoreticalSchedule(baseStartStr) {
-  var startMins = timeToMins(baseStartStr || state.startTime || '09:00');
+document.addEventListener('change', function(e) {
+  if (e.target && (e.target.id === 'cfgFormat' || e.target.id === 'cfgEpreuve' || e.target.id === 'cfgEndLimit')) {
+    if (state.endLimit) setTimeout(function() { calcReverseStart(true); }, 30);
+  }
+});
+
+function computeAllSlots(customStart) {
+  var startMins = timeToMins(customStart || state.startTime || '09:00');
   var openCourts = (state.courts || []).filter(function(c) { return c.open; });
   if (!openCourts.length) openCourts = [{ id: 1, name: 'Terrain 1', open: true }];
   var courtNext = {};
   openCourts.forEach(function(c) { courtNext[String(c.id)] = startMins; });
-  var teamNext = {};
-  var maxEnd = startMins;
+  var teamNext = {}, maxEnd = startMins, schedMap = {};
 
-  var nodes = (typeof buildStructure === 'function' ? buildStructure().nodes : Object.keys(state.matches || {}).map(function(id) { return state.matches[id]; }));
-  nodes.forEach(function(n) {
-    var m = state.matches[n.id] || n;
+  var struct = (typeof finalizeSchedule === 'function') ? finalizeSchedule() : { nodes: [] };
+  (struct.nodes || []).forEach(function(n) {
+    var m = state.matches[n.id];
     if (!m) return;
     var fmt = state.formats[m.format || state.defFormat || 'C1'] || { dur: 45, rest: 15 };
-    var dur = Number(fmt.dur) || 45;
-    var rest = Number(fmt.rest) || 15;
-
+    var dur = Number(fmt.dur) || 45, rest = Number(fmt.rest) || 15;
     var chosenId = String(m.court || '');
     if (!chosenId || chosenId === 'auto' || courtNext[chosenId] === undefined) {
       chosenId = String(openCourts[0].id);
-      openCourts.forEach(function(c) {
-        if (courtNext[String(c.id)] < courtNext[chosenId]) chosenId = String(c.id);
-      });
+      openCourts.forEach(function(c) { if (courtNext[String(c.id)] < courtNext[chosenId]) chosenId = String(c.id); });
     }
-
     var tA = m.srcA ? (teamNext[m.srcA] || startMins) : startMins;
     var tB = m.srcB ? (teamNext[m.srcB] || startMins) : startMins;
     var slot = Math.max(startMins, courtNext[chosenId], tA, tB);
-
-    var hh = String(Math.floor(slot / 60) % 24).padStart(2, '0');
-    var mm = String(slot % 60).padStart(2, '0');
-    var tStr = hh + ':' + mm;
-    m.time = tStr;
-    m.estTime = tStr;
-    m.schedTime = tStr;
-    if (n) { n.time = tStr; n.estTime = tStr; }
-
+    var tStr = String(Math.floor(slot / 60) % 24).padStart(2, '0') + ':' + String(slot % 60).padStart(2, '0');
+    schedMap[n.id] = tStr; m.schedTime = tStr;
     var endSlot = slot + dur;
     if (endSlot > maxEnd) maxEnd = endSlot;
     courtNext[chosenId] = endSlot;
     if (m.srcA) teamNext[m.srcA] = endSlot + rest;
     if (m.srcB) teamNext[m.srcB] = endSlot + rest;
   });
-  return { totalDur: Math.max(0, maxEnd - startMins), endMins: maxEnd };
+  return { totalDur: Math.max(0, maxEnd - startMins), endMins: maxEnd, schedMap: schedMap, nodes: struct.nodes || [] };
 }
 
 function calcReverseStart(silent) {
   var limIn = document.getElementById('cfgEndLimit');
   var lim = limIn ? limIn.value : state.endLimit;
-  if (!lim) {
-    state.endLimit = '';
-    if (document.getElementById('revMsg')) document.getElementById('revMsg').textContent = 'Mode libre au fil de l\'eau (aucune heure limite).';
-    return;
-  }
+  if (!lim) { state.endLimit = ''; return; }
   state.endLimit = lim;
-  var sim = computeTheoreticalSchedule('08:00');
+  var sim = computeAllSlots('08:00');
   var ideal = Math.max(360, timeToMins(lim) - sim.totalDur);
-  var h = String(Math.floor(ideal / 60) % 24).padStart(2, '0');
-  var m = String(ideal % 60).padStart(2, '0');
+  var h = String(Math.floor(ideal / 60) % 24).padStart(2, '0'), m = String(ideal % 60).padStart(2, '0');
   state.startTime = h + ':' + m;
-  var cfgSt = document.getElementById('cfgStart');
-  if (cfgSt) cfgSt.value = state.startTime;
-  computeTheoreticalSchedule(state.startTime);
+  var cfgSt = document.getElementById('cfgStart'); if (cfgSt) cfgSt.value = state.startTime;
   var msg = document.getElementById('revMsg');
-  if (msg) msg.textContent = 'Début auto à ' + h + ':' + m + ' pour libérer les terrains à ' + lim + ' (durée totale : ' + Math.floor(sim.totalDur / 60) + 'h' + String(sim.totalDur % 60).padStart(2, '0') + ').';
+  if (msg) msg.textContent = 'Début calculé à ' + h + ':' + m + ' pour libérer les terrains à ' + lim + ' (durée : ' + Math.floor(sim.totalDur / 60) + 'h' + String(sim.totalDur % 60).padStart(2, '0') + ').';
   if (!silent) { saveState(); renderAll(); }
 }
 
-if (typeof finalizeSchedule === 'function') {
-  var _origFinalizeSched = finalizeSchedule;
-  finalizeSchedule = function() {
-    if (state.endLimit) calcReverseStart(true);
-    var struct = _origFinalizeSched();
-    try { computeTheoreticalSchedule(state.startTime); } catch (e) {}
-    return struct;
-  };
-}
-
-/* === 3. FENETRE DE MATCH COMPLETE === */
+/* === FENETRE DE SCORE & AFFICHAGE DIRECT / TV === */
 function setPadScore(side, val) { document.getElementById('pad' + side).value = val; syncPadToScore(); }
 function syncPadToScore() {
   var a = document.getElementById('padA').value, b = document.getElementById('padB').value;
@@ -176,7 +152,7 @@ openMatchModal = function(id) {
     bar.appendChild(sb); bar.appendChild(lk);
 
     var pad = document.createElement('div'); pad.id = 'tactileScorePad'; pad.className = 'tactile-pad';
-    pad.innerHTML = '<div><div style="font-size:0.75rem;font-weight:800;">Equipe A</div><div style="display:flex;gap:4px;justify-content:center;margin:4px 0;"><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'A\',9)">9</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'A\',8)">8</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'A\',7)">7</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'A\',6)">6</button></div><input type="number" id="padA" class="tactile-num" inputmode="numeric" oninput="syncPadToScore()"></div><div><div style="font-size:0.75rem;font-weight:800;">Equipe B</div><div style="display:flex;gap:4px;justify-content:center;margin:4px 0;"><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'B\',9)">9</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'B\',8)">8</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'B\',7)">7</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'B\',6)">6</button></div><input type="number" id="padB" class="tactile-num" inputmode="numeric" oninput="syncPadToScore()"></div>';
+    pad.innerHTML = '<div><div style="font-size:0.75rem;font-weight:800;">Équipe A</div><div style="display:flex;gap:4px;justify-content:center;margin:4px 0;"><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'A\',9)">9</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'A\',8)">8</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'A\',7)">7</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'A\',6)">6</button></div><input type="number" id="padA" class="tactile-num" inputmode="numeric" oninput="syncPadToScore()"></div><div><div style="font-size:0.75rem;font-weight:800;">Équipe B</div><div style="display:flex;gap:4px;justify-content:center;margin:4px 0;"><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'B\',9)">9</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'B\',8)">8</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'B\',7)">7</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'B\',6)">6</button></div><input type="number" id="padB" class="tactile-num" inputmode="numeric" oninput="syncPadToScore()"></div>';
 
     var firstSel = modal.querySelector('select');
     if (firstSel && firstSel.parentElement) { firstSel.parentElement.before(bar); firstSel.parentElement.before(pad); }
@@ -210,31 +186,18 @@ if (_origSaveMatchModal) {
   };
 }
 
-/* === 4. DIRECT, AVANCEMENT & MODE TV COLONNES === */
 var _origRenderDirectUlt = renderDirect;
 renderDirect = function() {
-  if (state.endLimit && typeof calcReverseStart === 'function') calcReverseStart(true);
-  var sim = (typeof computeTheoreticalSchedule === 'function') ? computeTheoreticalSchedule(state.startTime) : null;
   _origRenderDirectUlt();
-
-  var struct = finalizeSchedule();
-  var nodes = struct.nodes || [];
-  var totalM = nodes.length;
+  var plan = computeAllSlots(state.startTime), nodes = plan.nodes, totalM = nodes.length;
   var doneM = nodes.filter(function(n) { return state.matches[n.id] && (state.matches[n.id].winner || state.matches[n.id].wo !== 'NONE'); }).length;
   var pct = totalM ? Math.round((doneM / totalM) * 100) : 0;
 
-  var maxEndMins = timeToMins(state.startTime || '09:00');
   var cards = document.querySelectorAll('#matchesList .card');
   nodes.forEach(function(n, idx) {
-    var m = state.matches[n.id];
-    if (!m) return;
-    var fmt = state.formats[m.format || state.defFormat || 'C1'] || { dur: 45 };
-    var tStr = m.schedTime || m.time || state.startTime || '09:00';
-    var endM = timeToMins(tStr) + (Number(fmt.dur) || 45);
-    if (endM > maxEndMins) maxEndMins = endM;
+    var tStr = plan.schedMap[n.id] || state.startTime || '09:00';
     if (cards[idx]) {
-      var badges = cards[idx].querySelectorAll('span, div');
-      badges.forEach(function(el) {
+      cards[idx].querySelectorAll('span, div').forEach(function(el) {
         if (el.children.length === 0 && /\(\d{2}:\d{2}\)/.test(el.textContent)) {
           el.textContent = el.textContent.replace(/\(\d{2}:\d{2}\)/, '(' + tStr + ')');
         }
@@ -242,25 +205,20 @@ renderDirect = function() {
     }
   });
 
-  var finH = String(Math.floor(maxEndMins / 60) % 24).padStart(2, '0');
-  var finM = String(maxEndMins % 60).padStart(2, '0');
-  var lastEst = finH + ':' + finM;
-
+  var finH = String(Math.floor(plan.endMins / 60) % 24).padStart(2, '0'), finM = String(plan.endMins % 60).padStart(2, '0');
   var dTab = document.getElementById('tab-direct');
   if (dTab && !document.body.classList.contains('tv-mode')) {
     var pCard = document.getElementById('tourneyProgressCard');
     if (!pCard) { pCard = document.createElement('div'); pCard.id = 'tourneyProgressCard'; dTab.prepend(pCard); }
-    pCard.innerHTML = '<div class="card" style="padding:10px 12px;"><div style="display:flex;justify-content:space-between;font-size:0.78rem;font-weight:800;"><span>Avancement : ' + doneM + ' / ' + totalM + ' matchs (' + pct + ' %)</span><span>Fin estimée : ' + lastEst + '</span></div><div class="prog-bar-wrap"><div class="prog-bar-fill" style="width:' + pct + '%;"></div></div></div>';
+    pCard.innerHTML = '<div class="card" style="padding:10px 12px;"><div style="display:flex;justify-content:space-between;font-size:0.78rem;font-weight:800;"><span>Avancement : ' + doneM + ' / ' + totalM + ' matchs (' + pct + ' %)</span><span>Fin estimée : ' + finH + ':' + finM + '</span></div><div class="prog-bar-wrap"><div class="prog-bar-fill" style="width:' + pct + '%;"></div></div></div>';
   }
-
   if (document.body.classList.contains('tv-mode')) {
     var openCourts = state.courts.filter(function(c) { return c.open; });
     var colsHtml = '<div style="display:grid;grid-template-columns:repeat(' + Math.max(1, openCourts.length) + ',minmax(220px,1fr));gap:12px;margin-top:10px;">' + openCourts.map(function(c) {
       var cMatches = nodes.map(function(n) { return state.matches[n.id]; }).filter(function(m) { return m && String(m.court) === String(c.id) && !m.winner && m.wo === 'NONE'; });
-      return '<div class="card" style="border-top:5px solid var(--primary);"><div style="font-weight:900;font-size:1rem;color:var(--primary);margin-bottom:8px;">' + c.name + '</div>' + (cMatches.slice(0, 3).map(function(m, idx) { return '<div style="padding:8px;margin-bottom:6px;border-radius:8px;background:' + (m.start ? '#dcfce7' : '#f8fafc') + ';border:1px solid ' + (m.start ? '#16a34a' : '#cbd5e1') + ';"><div style="font-size:0.72rem;font-weight:800;color:' + (m.start ? '#15803d' : '#64748b') + ';">' + (m.start ? 'EN COURS' : (idx === 0 ? 'À SUIVRE (' + (m.schedTime || m.time || '') + ')' : (m.schedTime || m.time || ''))) + '</div><div style="font-weight:800;font-size:0.85rem;margin-top:2px;">' + getLabelForCode(m.srcA) + '</div><div style="font-size:0.72rem;color:#64748b;">vs</div><div style="font-weight:800;font-size:0.85rem;">' + getLabelForCode(m.srcB) + '</div></div>'; }).join('') || '<div style="color:var(--muted);font-size:0.8rem;">Piste libre</div>') + '</div>';
+      return '<div class="card" style="border-top:5px solid var(--primary);"><div style="font-weight:900;font-size:1rem;color:var(--primary);margin-bottom:8px;">' + c.name + '</div>' + (cMatches.slice(0, 3).map(function(m, idx) { return '<div style="padding:8px;margin-bottom:6px;border-radius:8px;background:' + (m.start ? '#dcfce7' : '#f8fafc') + ';border:1px solid ' + (m.start ? '#16a34a' : '#cbd5e1') + ';"><div style="font-size:0.72rem;font-weight:800;color:' + (m.start ? '#15803d' : '#64748b') + ';">' + (m.start ? 'EN COURS' : (idx === 0 ? 'À SUIVRE (' + (m.schedTime || '') + ')' : (m.schedTime || ''))) + '</div><div style="font-weight:800;font-size:0.85rem;margin-top:2px;">' + getLabelForCode(m.srcA) + '</div><div style="font-size:0.72rem;color:#64748b;">vs</div><div style="font-weight:800;font-size:0.85rem;">' + getLabelForCode(m.srcB) + '</div></div>'; }).join('') || '<div style="color:var(--muted);font-size:0.8rem;">Piste libre</div>') + '</div>';
     }).join('') + '</div>';
     var listBox = document.getElementById('matchesList'); if (listBox) listBox.innerHTML = colsHtml;
   }
 };
 renderAll();
-
