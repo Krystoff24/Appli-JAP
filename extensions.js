@@ -65,73 +65,85 @@ document.addEventListener('click', function(e) {
   }
 }, true);
 
-/* === 2. RECALCUL HORAIRE PLANNING & DIRECT === */
+/* === 2. RECALCUL HORAIRE AU FIL DE L'EAU & RETRO-PLANNING DYNAMIQUE === */
+function computeTheoreticalSchedule(baseStartStr) {
+  var startMins = timeToMins(baseStartStr || state.startTime || '09:00');
+  var openCourts = (state.courts || []).filter(function(c) { return c.open; });
+  if (!openCourts.length) openCourts = [{ id: 1, name: 'Terrain 1', open: true }];
+  var courtNext = {};
+  openCourts.forEach(function(c) { courtNext[String(c.id)] = startMins; });
+  var teamNext = {};
+  var maxEnd = startMins;
+
+  var nodes = (typeof buildStructure === 'function' ? buildStructure().nodes : Object.keys(state.matches || {}).map(function(id) { return state.matches[id]; }));
+  nodes.forEach(function(n) {
+    var m = state.matches[n.id] || n;
+    if (!m) return;
+    var fmt = state.formats[m.format || state.defFormat || 'C1'] || { dur: 45, rest: 15 };
+    var dur = Number(fmt.dur) || 45;
+    var rest = Number(fmt.rest) || 15;
+
+    var chosenId = String(m.court || '');
+    if (!chosenId || chosenId === 'auto' || courtNext[chosenId] === undefined) {
+      chosenId = String(openCourts[0].id);
+      openCourts.forEach(function(c) {
+        if (courtNext[String(c.id)] < courtNext[chosenId]) chosenId = String(c.id);
+      });
+    }
+
+    var tA = m.srcA ? (teamNext[m.srcA] || startMins) : startMins;
+    var tB = m.srcB ? (teamNext[m.srcB] || startMins) : startMins;
+    var slot = Math.max(startMins, courtNext[chosenId], tA, tB);
+
+    var hh = String(Math.floor(slot / 60) % 24).padStart(2, '0');
+    var mm = String(slot % 60).padStart(2, '0');
+    var tStr = hh + ':' + mm;
+    m.time = tStr;
+    m.estTime = tStr;
+    m.schedTime = tStr;
+    if (n) { n.time = tStr; n.estTime = tStr; }
+
+    var endSlot = slot + dur;
+    if (endSlot > maxEnd) maxEnd = endSlot;
+    courtNext[chosenId] = endSlot;
+    if (m.srcA) teamNext[m.srcA] = endSlot + rest;
+    if (m.srcB) teamNext[m.srcB] = endSlot + rest;
+  });
+  return { totalDur: Math.max(0, maxEnd - startMins), endMins: maxEnd };
+}
+
+function calcReverseStart(silent) {
+  var limIn = document.getElementById('cfgEndLimit');
+  var lim = limIn ? limIn.value : state.endLimit;
+  if (!lim) {
+    state.endLimit = '';
+    if (document.getElementById('revMsg')) document.getElementById('revMsg').textContent = 'Mode libre au fil de l\'eau (aucune heure limite).';
+    return;
+  }
+  state.endLimit = lim;
+  var sim = computeTheoreticalSchedule('08:00');
+  var ideal = Math.max(360, timeToMins(lim) - sim.totalDur);
+  var h = String(Math.floor(ideal / 60) % 24).padStart(2, '0');
+  var m = String(ideal % 60).padStart(2, '0');
+  state.startTime = h + ':' + m;
+  var cfgSt = document.getElementById('cfgStart');
+  if (cfgSt) cfgSt.value = state.startTime;
+  computeTheoreticalSchedule(state.startTime);
+  var msg = document.getElementById('revMsg');
+  if (msg) msg.textContent = 'Début auto à ' + h + ':' + m + ' pour libérer les terrains à ' + lim + ' (durée totale : ' + Math.floor(sim.totalDur / 60) + 'h' + String(sim.totalDur % 60).padStart(2, '0') + ').';
+  if (!silent) { saveState(); renderAll(); }
+}
+
 if (typeof finalizeSchedule === 'function') {
   var _origFinalizeSched = finalizeSchedule;
   finalizeSchedule = function() {
+    if (state.endLimit) calcReverseStart(true);
     var struct = _origFinalizeSched();
-    try {
-      var startMins = timeToMins(state.startTime || '09:00');
-      var openCourts = (state.courts || []).filter(function(c) { return c.open; });
-      if (!openCourts.length) openCourts = [{ id: 1, name: 'Terrain 1', open: true }];
-      var courtNext = {};
-      openCourts.forEach(function(c) { courtNext[String(c.id)] = startMins; });
-      var teamNext = {};
-
-      struct.nodes.forEach(function(n) {
-        var m = state.matches[n.id];
-        if (!m) return;
-        var fmt = state.formats[m.format || state.defFormat || 'C1'] || { dur: 45, rest: 15 };
-        var dur = Number(fmt.dur) || 45;
-        var rest = Number(fmt.rest) || 15;
-
-        var chosenId = String(m.court || '');
-        if (!chosenId || chosenId === 'auto' || courtNext[chosenId] === undefined) {
-          chosenId = String(openCourts[0].id);
-          openCourts.forEach(function(c) {
-            if (courtNext[String(c.id)] < courtNext[chosenId]) chosenId = String(c.id);
-          });
-        }
-
-        var tA = m.srcA ? (teamNext[m.srcA] || startMins) : startMins;
-        var tB = m.srcB ? (teamNext[m.srcB] || startMins) : startMins;
-        var slot = Math.max(startMins, courtNext[chosenId], tA, tB);
-
-        if (m.start) {
-          var sd = new Date(m.start);
-          var realStart = sd.getHours() * 60 + sd.getMinutes();
-          if (realStart >= startMins - 60) slot = realStart;
-        }
-
-        var hh = String(Math.floor(slot / 60) % 24).padStart(2, '0');
-        var mm = String(slot % 60).padStart(2, '0');
-        m.time = hh + ':' + mm;
-        n.time = m.time;
-        n.estTime = m.time;
-        if (!m.court || m.court === 'auto') m.autoCourt = chosenId;
-
-        var endSlot = slot + dur;
-        courtNext[chosenId] = endSlot;
-        if (m.srcA) teamNext[m.srcA] = endSlot + rest;
-        if (m.srcB) teamNext[m.srcB] = endSlot + rest;
-      });
-    } catch (e) {}
+    try { computeTheoreticalSchedule(state.startTime); } catch (e) {}
     return struct;
   };
 }
 
-function calcReverseStart() {
-  var lim = document.getElementById('cfgEndLimit').value; if (!lim) return;
-  state.endLimit = lim;
-  var struct = finalizeSchedule(), nodes = struct.nodes;
-  var firstEst = nodes.length ? timeToMins(nodes[0].time || nodes[0].estTime || state.startTime) : timeToMins(state.startTime);
-  var lastEnd = nodes.reduce(function(mx, n) { return Math.max(mx, timeToMins(n.time || n.estTime || state.startTime) + (state.formats[n.format] || { dur: 45 }).dur); }, firstEst);
-  var ideal = Math.max(360, timeToMins(lim) - Math.max(0, lastEnd - firstEst));
-  var h = String(Math.floor(ideal / 60)).padStart(2, '0'), m = String(ideal % 60).padStart(2, '0');
-  state.startTime = h + ':' + m; document.getElementById('cfgStart').value = state.startTime;
-  document.getElementById('revMsg').textContent = 'Debut calcule a ' + h + ':' + m + ' pour finir a ' + lim;
-  saveState(); renderAll();
-}
 /* === 3. FENETRE DE MATCH COMPLETE === */
 function setPadScore(side, val) { document.getElementById('pad' + side).value = val; syncPadToScore(); }
 function syncPadToScore() {
@@ -213,6 +225,15 @@ renderDirect = function() {
     if (!pCard) { pCard = document.createElement('div'); pCard.id = 'tourneyProgressCard'; dTab.prepend(pCard); }
     pCard.innerHTML = '<div class="card" style="padding:10px 12px;"><div style="display:flex;justify-content:space-between;font-size:0.78rem;font-weight:800;"><span>Avancement : ' + doneM + ' / ' + totalM + ' matchs (' + pct + ' %)</span><span>Fin estimee : ' + lastEst + '</span></div><div class="prog-bar-wrap"><div class="prog-bar-fill" style="width:' + pct + '%;"></div></div></div>';
   }
+  
+    struct.nodes.forEach(function(n) {
+    var m = state.matches[n.id];
+    var cardEl = document.querySelector('[data-match-id="' + n.id + '"]') || document.getElementById('match_' + n.id);
+    if (m && cardEl) {
+      cardEl.innerHTML = cardEl.innerHTML.replace(/\b([01]\d|2[0-3]):[0-5]\d\b/, m.time);
+    }
+  });
+
   if (document.body.classList.contains('tv-mode')) {
     var openCourts = state.courts.filter(function(c) { return c.open; });
     var colsHtml = '<div style="display:grid;grid-template-columns:repeat(' + Math.max(1, openCourts.length) + ',minmax(220px,1fr));gap:12px;margin-top:10px;">' + openCourts.map(function(c) {
