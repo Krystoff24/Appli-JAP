@@ -1,226 +1,90 @@
-(function initAllExtensions() {
-  var extra = {
-    A1: { label: 'A1 (3 sets 6j)', dur: 95, rest: 30 },
-    A2: { label: 'A2 (3 sets 6j pt dec.)', dur: 90, rest: 30 },
-    B1: { label: 'B1 (2 sets 6j + SJD 10)', dur: 65, rest: 30 },
-    B2: { label: 'B2 (2 sets 6j pt dec + SJD)', dur: 60, rest: 30 },
-    C1: { label: 'C1 (2 sets 4j + SJD 10)', dur: 45, rest: 15 },
-    C2: { label: 'C2 (2 sets 4j pt dec + SJD)', dur: 40, rest: 15 },
-    D1: { label: 'D1 (1 set 9j)', dur: 35, rest: 15 },
-    D2: { label: 'D2 (1 set 9j pt dec.)', dur: 30, rest: 15 },
-    E:  { label: 'E (1 set 10 pts - P25)', dur: 15, rest: 15 },
-    F:  { label: 'F (2 sets gagnants 10 pts)', dur: 25, rest: 15 }
-  };
-  if (!state.formats) state.formats = {};
-  Object.keys(extra).forEach(function(k) { if (!state.formats[k]) state.formats[k] = extra[k]; });
-  var ordered = {};
-  ['A1','A2','B1','B2','C1','C2','D1','D2','E','F'].forEach(function(k) { if (state.formats[k]) ordered[k] = state.formats[k]; });
-  state.formats = ordered;
-
-  var st = document.createElement('style');
-  st.textContent = 'body.sun-mode{background:#fff!important;color:#000!important;}body.sun-mode .card{border:2px solid #000!important;}body.sun-mode header{background:#000!important;}body.night-mode{background:#0f172a!important;color:#f1f5f9!important;}body.night-mode .card{background:#1e293b!important;border-color:#334155!important;color:#f1f5f9!important;}.tactile-pad{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0;padding:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;text-align:center;}.tactile-num{width:64px;height:44px;font-size:1.4rem;font-weight:900;text-align:center;border:2px solid var(--primary);border-radius:8px;}.prog-bar-wrap{background:#e2e8f0;border-radius:99px;height:10px;overflow:hidden;margin-top:6px;}.prog-bar-fill{background:var(--success);height:100%;transition:width 0.3s;}';
-  document.head.appendChild(st);
-
-  var hdr = document.querySelector('header');
-  if (hdr && !document.getElementById('japExtBar')) {
-    var bar = document.createElement('div'); bar.id = 'japExtBar';
-    bar.style.cssText = 'display:flex;gap:6px;align-items:center;justify-content:center;padding:4px 8px;background:rgba(0,0,0,0.18);flex-wrap:wrap;';
-    bar.innerHTML = '<select id="dualTourneySwitch" style="padding:2px 6px;border-radius:6px;font-size:0.75rem;font-weight:800;"><option value="1">Tableau 1</option><option value="2">Tableau 2</option></select><button type="button" class="btn btn-sm" style="background:rgba(255,255,255,0.2);color:#fff;" onclick="document.body.classList.toggle(\'sun-mode\')">Soleil</button><button type="button" class="btn btn-sm" style="background:rgba(255,255,255,0.2);color:#fff;" onclick="document.body.classList.toggle(\'night-mode\')">Nuit</button>';
-    hdr.appendChild(bar);
-    var sw = document.getElementById('dualTourneySwitch');
-    sw.value = localStorage.getItem('jap_active_slot') || '1';
-    sw.onchange = function() {
-      var cur = localStorage.getItem('jap_active_slot') || '1';
-      localStorage.setItem('jap_slot_' + cur, JSON.stringify(state));
-      localStorage.setItem('jap_active_slot', sw.value);
-      var nxt = localStorage.getItem('jap_slot_' + sw.value);
-      if (nxt) state = JSON.parse(nxt);
-      else { state = JSON.parse(JSON.stringify(state)); state.name = 'Tableau ' + sw.value; state.matches = {}; }
-      saveState(); renderAll();
-    };
+(function() {
+  var extra = { A1:{label:'A1 (3 sets 6j)',dur:95,rest:30}, A2:{label:'A2 (3 sets 6j pt dec.)',dur:90,rest:30}, B1:{label:'B1 (2 sets 6j + SJD)',dur:65,rest:30}, B2:{label:'B2 (2 sets 6j pt dec)',dur:60,rest:30}, C1:{label:'C1 (2 sets 4j + SJD)',dur:45,rest:15}, C2:{label:'C2 (2 sets 4j pt dec)',dur:40,rest:15}, D1:{label:'D1 (1 set 9j)',dur:35,rest:15}, D2:{label:'D2 (1 set 9j pt dec.)',dur:30,rest:15}, E:{label:'E (1 set 10 pts)',dur:15,rest:15}, F:{label:'F (2 sets 10 pts)',dur:25,rest:15} };
+  if (window.state) {
+    if (!state.formats) state.formats = {};
+    Object.keys(extra).forEach(function(k) { if (!state.formats[k]) state.formats[k] = extra[k]; });
   }
 
-  var startIn = document.getElementById('cfgStart');
-  if (startIn && !document.getElementById('extConfigBoxes')) {
-    var wrap = document.createElement('div'); wrap.id = 'extConfigBoxes';
-    wrap.innerHTML = '<div style="margin-top:8px;padding:8px;background:#fefce8;border:1px solid #fde047;border-radius:8px;font-size:0.78rem;"><label style="color:#854d0e;">Rétro-planning : Heure limite rendu terrains</label><div style="display:flex;gap:6px;"><input type="time" id="cfgEndLimit" value="' + (state.endLimit || '') + '" onchange="calcReverseStart()"><button type="button" class="btn btn-warning btn-sm" onclick="calcReverseStart()">Calculer début</button></div><div id="revMsg" style="margin-top:4px;font-weight:700;color:#854d0e;"></div></div>';
-    startIn.parentElement.parentElement.after(wrap);
-  }
+  function toMins(s) { var p = String(s || '09:00').split(':'); return (parseInt(p[0], 10) || 9) * 60 + (parseInt(p[1], 10) || 0); }
+  function fromMins(m) { return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
 
-  var cfgTab = document.getElementById('tab-config');
-  if (cfgTab && !document.getElementById('copyrightFooter')) {
-    var f = document.createElement('div'); f.id = 'copyrightFooter';
-    f.style.cssText = 'text-align:center;font-size:0.72rem;color:var(--muted);margin:14px 0 6px;padding:8px;border-top:1px solid var(--border);';
-    f.innerHTML = '© 2026 <strong>Christophe COUSTILLAS</strong> — Tous droits réservés';
-    cfgTab.appendChild(f);
-  }
-})();
-
-/* === PAIEMENT CAISSE & CALCUL HORAIRE === */
-document.addEventListener('click', function(e) {
-  var btn = e.target.closest('button');
-  if (!btn) return;
-  var txt = (btn.textContent || '').toLowerCase();
-  if (txt.indexOf('pay') !== -1 || txt.indexOf('encais') !== -1 || txt.indexOf('valid') !== -1) {
-    setTimeout(function() { if (typeof renderAll === 'function') renderAll(); }, 50);
-  }
-}, true);
-
-document.addEventListener('change', function(e) {
-  if (e.target && (e.target.id === 'cfgFormat' || e.target.id === 'cfgEpreuve' || e.target.id === 'cfgEndLimit')) {
-    if (state.endLimit) setTimeout(function() { calcReverseStart(true); }, 30);
-  }
-});
-
-function computeAllSlots(customStart) {
-  var startMins = timeToMins(customStart || state.startTime || '09:00');
-  var openCourts = (state.courts || []).filter(function(c) { return c.open; });
-  if (!openCourts.length) openCourts = [{ id: 1, name: 'Terrain 1', open: true }];
-  var courtNext = {};
-  openCourts.forEach(function(c) { courtNext[String(c.id)] = startMins; });
-  var teamNext = {}, maxEnd = startMins, schedMap = {};
-
-  var struct = (typeof finalizeSchedule === 'function') ? finalizeSchedule() : { nodes: [] };
-  (struct.nodes || []).forEach(function(n) {
-    var m = state.matches[n.id];
-    if (!m) return;
-    var fmt = state.formats[m.format || state.defFormat || 'C1'] || { dur: 45, rest: 15 };
-    var dur = Number(fmt.dur) || 45, rest = Number(fmt.rest) || 15;
-    var chosenId = String(m.court || '');
-    if (!chosenId || chosenId === 'auto' || courtNext[chosenId] === undefined) {
-      chosenId = String(openCourts[0].id);
-      openCourts.forEach(function(c) { if (courtNext[String(c.id)] < courtNext[chosenId]) chosenId = String(c.id); });
-    }
-    var tA = m.srcA ? (teamNext[m.srcA] || startMins) : startMins;
-    var tB = m.srcB ? (teamNext[m.srcB] || startMins) : startMins;
-    var slot = Math.max(startMins, courtNext[chosenId], tA, tB);
-    var tStr = String(Math.floor(slot / 60) % 24).padStart(2, '0') + ':' + String(slot % 60).padStart(2, '0');
-    schedMap[n.id] = tStr; m.schedTime = tStr;
-    var endSlot = slot + dur;
-    if (endSlot > maxEnd) maxEnd = endSlot;
-    courtNext[chosenId] = endSlot;
-    if (m.srcA) teamNext[m.srcA] = endSlot + rest;
-    if (m.srcB) teamNext[m.srcB] = endSlot + rest;
-  });
-  return { totalDur: Math.max(0, maxEnd - startMins), endMins: maxEnd, schedMap: schedMap, nodes: struct.nodes || [] };
-}
-
-function calcReverseStart(silent) {
-  var limIn = document.getElementById('cfgEndLimit');
-  var lim = limIn ? limIn.value : state.endLimit;
-  if (!lim) { state.endLimit = ''; return; }
-  state.endLimit = lim;
-  var sim = computeAllSlots('08:00');
-  var ideal = Math.max(360, timeToMins(lim) - sim.totalDur);
-  var h = String(Math.floor(ideal / 60) % 24).padStart(2, '0'), m = String(ideal % 60).padStart(2, '0');
-  state.startTime = h + ':' + m;
-  var cfgSt = document.getElementById('cfgStart'); if (cfgSt) cfgSt.value = state.startTime;
-  var msg = document.getElementById('revMsg');
-  if (msg) msg.textContent = 'Début calculé à ' + h + ':' + m + ' pour libérer les terrains à ' + lim + ' (durée : ' + Math.floor(sim.totalDur / 60) + 'h' + String(sim.totalDur % 60).padStart(2, '0') + ').';
-  if (!silent) { saveState(); renderAll(); }
-}
-
-/* === FENETRE DE SCORE & AFFICHAGE DIRECT / TV === */
-function setPadScore(side, val) { document.getElementById('pad' + side).value = val; syncPadToScore(); }
-function syncPadToScore() {
-  var a = document.getElementById('padA').value, b = document.getElementById('padB').value;
-  var modal = document.getElementById('matchModal'), scIn = document.getElementById('extScoreInput') || (modal ? modal.querySelector('input[type="text"]') : null);
-  if (scIn && a !== '' && b !== '') {
-    scIn.value = a + '/' + b;
-    scIn.dispatchEvent(new Event('input', { bubbles: true }));
-    scIn.dispatchEvent(new Event('change', { bubbles: true }));
-    var winSel = Array.from(modal.querySelectorAll('select')).find(function(s) { return Array.from(s.options).some(function(o) { return o.value === 'A'; }); });
-    if (winSel && Number(a) !== Number(b)) { winSel.value = Number(a) > Number(b) ? 'A' : 'B'; winSel.dispatchEvent(new Event('change', { bubbles: true })); }
-  }
-}
-
-if (typeof openMatchModal === 'function') {
-  var _origOpenMatchModal = openMatchModal;
-  openMatchModal = function(id) {
-    _origOpenMatchModal(id);
-    var modal = document.getElementById('matchModal'); if (!modal) return;
-    modal.dataset.curMatchId = id;
-    var m = state.matches[id];
-    if (!document.getElementById('modalActionBarExt')) {
-      var bar = document.createElement('div'); bar.id = 'modalActionBarExt';
-      bar.style.cssText = 'display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;';
-      var sb = document.createElement('button'); sb.id = 'btnStopTimerModal'; sb.type = 'button'; sb.className = 'btn btn-danger';
-      sb.style.cssText = 'flex:1;padding:10px 12px;font-size:0.88rem;font-weight:800;'; sb.innerHTML = '⏹️ Stopper chrono';
-      sb.onclick = function() { var c = modal.dataset.curMatchId; if (c && state.matches[c]) { state.matches[c].start = null; saveState(); renderAll(); modal.classList.remove('open'); } };
-      var lk = document.createElement('button'); lk.id = 'btnLockMatchModal'; lk.type = 'button'; lk.className = 'btn btn-outline';
-      lk.style.cssText = 'flex:1;padding:10px 12px;font-size:0.88rem;font-weight:800;border-width:2px;';
-      lk.onclick = function() { var c = modal.dataset.curMatchId; if (c && state.matches[c]) { state.matches[c].locked = !state.matches[c].locked; saveState(); openMatchModal(c); } };
-      bar.appendChild(sb); bar.appendChild(lk);
-
-      var pad = document.createElement('div'); pad.id = 'tactileScorePad'; pad.className = 'tactile-pad';
-      pad.innerHTML = '<div><div style="font-size:0.75rem;font-weight:800;">Équipe A</div><div style="display:flex;gap:4px;justify-content:center;margin:4px 0;"><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'A\',9)">9</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'A\',8)">8</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'A\',7)">7</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'A\',6)">6</button></div><input type="number" id="padA" class="tactile-num" inputmode="numeric" oninput="syncPadToScore()"></div><div><div style="font-size:0.75rem;font-weight:800;">Équipe B</div><div style="display:flex;gap:4px;justify-content:center;margin:4px 0;"><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'B\',9)">9</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'B\',8)">8</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'B\',7)">7</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'B\',6)">6</button></div><input type="number" id="padB" class="tactile-num" inputmode="numeric" oninput="syncPadToScore()"></div>';
-
-      var firstSel = modal.querySelector('select');
-      if (firstSel && firstSel.parentElement) { firstSel.parentElement.before(bar); firstSel.parentElement.before(pad); }
-      if (!modal.querySelector('input[type="text"]')) {
-        var scDiv = document.createElement('div'); scDiv.style.marginBottom = '8px';
-        scDiv.innerHTML = '<label style="font-weight:800;font-size:0.8rem;">Score (ex: 6/4 6/3 ou 9/7)</label><input type="text" id="extScoreInput" placeholder="Ex: 6/4 6/3">';
-        pad.after(scDiv);
+  window.computeAllSlots = function(customStart) {
+    var startM = toMins(customStart || (window.state && state.startTime) || '09:00');
+    var courts = (window.state && state.courts || []).filter(function(c) { return c.open; });
+    if (!courts.length) courts = [{ id: 1, open: true }];
+    var cNext = {}, tNext = {}, maxEnd = startM, map = {};
+    courts.forEach(function(c) { cNext[String(c.id)] = startM; });
+    var nodes = (typeof finalizeSchedule === 'function') ? (finalizeSchedule().nodes || []) : [];
+    nodes.forEach(function(n) {
+      var m = state.matches[n.id]; if (!m) return;
+      var fmt = state.formats[m.format || state.defFormat || 'C1'] || { dur: 45, rest: 15 };
+      var cId = String(m.court || '');
+      if (!cId || cId === 'auto' || cNext[cId] === undefined) {
+        cId = String(courts[0].id);
+        courts.forEach(function(c) { if (cNext[String(c.id)] < cNext[cId]) cId = String(c.id); });
       }
-    }
-    var parts = ((m && m.score) || '').split('/').map(function(x) { return x.replace(/[^0-9]/g, ''); });
-    if (document.getElementById('padA')) document.getElementById('padA').value = parts[0] || '';
-    if (document.getElementById('padB')) document.getElementById('padB').value = parts[1] || '';
-    var scIn2 = document.getElementById('extScoreInput') || modal.querySelector('input[type="text"]');
-    if (scIn2 && m) scIn2.value = m.score || '';
-    var sb2 = document.getElementById('btnStopTimerModal'), lk2 = document.getElementById('btnLockMatchModal');
-    if (sb2) sb2.style.display = (m && m.start) ? 'inline-flex' : 'none';
-    if (lk2 && m) {
-      lk2.innerHTML = m.locked ? '🔒 Déverrouiller' : '🔓 Verrouiller';
-      lk2.style.borderColor = m.locked ? 'var(--danger)' : 'var(--primary)';
-      lk2.style.color = m.locked ? 'var(--danger)' : 'var(--primary)';
-      modal.querySelectorAll('input, select').forEach(function(el) { el.disabled = !!m.locked; });
-    }
+      var slot = Math.max(startM, cNext[cId], m.srcA ? (tNext[m.srcA] || startM) : startM, m.srcB ? (tNext[m.srcB] || startM) : startM);
+      map[n.id] = fromMins(slot);
+      var end = slot + (Number(fmt.dur) || 45);
+      if (end > maxEnd) maxEnd = end;
+      cNext[cId] = end;
+      if (m.srcA) tNext[m.srcA] = end + (Number(fmt.rest) || 15);
+      if (m.srcB) tNext[m.srcB] = end + (Number(fmt.rest) || 15);
+    });
+    return { dur: Math.max(0, maxEnd - startM), endM: maxEnd, map: map, nodes: nodes };
   };
-}
 
-var _origSaveMatchModal = typeof saveMatchModal === 'function' ? saveMatchModal : null;
-if (_origSaveMatchModal) {
-  saveMatchModal = function() {
-    var modal = document.getElementById('matchModal'), c = modal ? modal.dataset.curMatchId : null, scIn = document.getElementById('extScoreInput');
-    if (c && state.matches[c] && scIn) state.matches[c].score = scIn.value.trim();
-    _origSaveMatchModal();
+  window.calcReverseStart = function(silent) {
+    var limIn = document.getElementById('cfgEndLimit');
+    var lim = limIn ? limIn.value : (window.state && state.endLimit);
+    if (!lim) { if (window.state) state.endLimit = ''; return; }
+    state.endLimit = lim;
+    var sim = computeAllSlots('08:00');
+    var ideal = Math.max(360, toMins(lim) - sim.dur);
+    state.startTime = fromMins(ideal);
+    var cfgSt = document.getElementById('cfgStart'); if (cfgSt) cfgSt.value = state.startTime;
+    var msg = document.getElementById('revMsg');
+    if (msg) msg.textContent = 'Début auto à ' + state.startTime + ' pour libérer les terrains à ' + lim + ' (durée : ' + Math.floor(sim.dur / 60) + 'h' + String(sim.dur % 60).padStart(2, '0') + ').';
+    if (!silent && typeof saveState === 'function') { saveState(); if (typeof renderAll === 'function') renderAll(); }
   };
-}
 
-var _origRenderDirectUlt = renderDirect;
-renderDirect = function() {
-  _origRenderDirectUlt();
-  var plan = computeAllSlots(state.startTime), nodes = plan.nodes, totalM = nodes.length;
-  var doneM = nodes.filter(function(n) { return state.matches[n.id] && (state.matches[n.id].winner || state.matches[n.id].wo !== 'NONE'); }).length;
-  var pct = totalM ? Math.round((doneM / totalM) * 100) : 0;
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('button'); if (!btn) return;
+    var t = (btn.textContent || '').toLowerCase();
+    if (t.indexOf('pay') !== -1 || t.indexOf('encais') !== -1 || t.indexOf('valid') !== -1) {
+      setTimeout(function() { if (typeof renderAll === 'function') renderAll(); }, 60);
+    }
+  }, true);
 
-  var cards = document.querySelectorAll('#matchesList .card');
-  nodes.forEach(function(n, idx) {
-    var tStr = plan.schedMap[n.id] || state.startTime || '09:00';
-    if (cards[idx]) {
-      cards[idx].querySelectorAll('span, div').forEach(function(el) {
-        if (el.children.length === 0 && /\(\d{2}:\d{2}\)/.test(el.textContent)) {
-          el.textContent = el.textContent.replace(/\(\d{2}:\d{2}\)/, '(' + tStr + ')');
-        }
-      });
+  document.addEventListener('change', function(e) {
+    if (e.target && (e.target.id === 'cfgFormat' || e.target.id === 'cfgEpreuve' || e.target.id === 'cfgEndLimit')) {
+      if (window.state && state.endLimit) calcReverseStart(false);
     }
   });
 
-  var finH = String(Math.floor(plan.endMins / 60) % 24).padStart(2, '0'), finM = String(plan.endMins % 60).padStart(2, '0');
-  var dTab = document.getElementById('tab-direct');
-  if (dTab && !document.body.classList.contains('tv-mode')) {
-    var pCard = document.getElementById('tourneyProgressCard');
-    if (!pCard) { pCard = document.createElement('div'); pCard.id = 'tourneyProgressCard'; dTab.prepend(pCard); }
-    pCard.innerHTML = '<div class="card" style="padding:10px 12px;"><div style="display:flex;justify-content:space-between;font-size:0.78rem;font-weight:800;"><span>Avancement : ' + doneM + ' / ' + totalM + ' matchs (' + pct + ' %)</span><span>Fin estimée : ' + finH + ':' + finM + '</span></div><div class="prog-bar-wrap"><div class="prog-bar-fill" style="width:' + pct + '%;"></div></div></div>';
-  }
-  if (document.body.classList.contains('tv-mode')) {
-    var openCourts = state.courts.filter(function(c) { return c.open; });
-    var colsHtml = '<div style="display:grid;grid-template-columns:repeat(' + Math.max(1, openCourts.length) + ',minmax(220px,1fr));gap:12px;margin-top:10px;">' + openCourts.map(function(c) {
-      var cMatches = nodes.map(function(n) { return state.matches[n.id]; }).filter(function(m) { return m && String(m.court) === String(c.id) && !m.winner && m.wo === 'NONE'; });
-      return '<div class="card" style="border-top:5px solid var(--primary);"><div style="font-weight:900;font-size:1rem;color:var(--primary);margin-bottom:8px;">' + c.name + '</div>' + (cMatches.slice(0, 3).map(function(m, idx) { return '<div style="padding:8px;margin-bottom:6px;border-radius:8px;background:' + (m.start ? '#dcfce7' : '#f8fafc') + ';border:1px solid ' + (m.start ? '#16a34a' : '#cbd5e1') + ';"><div style="font-size:0.72rem;font-weight:800;color:' + (m.start ? '#15803d' : '#64748b') + ';">' + (m.start ? 'EN COURS' : (idx === 0 ? 'À SUIVRE (' + (m.schedTime || '') + ')' : (m.schedTime || ''))) + '</div><div style="font-weight:800;font-size:0.85rem;margin-top:2px;">' + getLabelForCode(m.srcA) + '</div><div style="font-size:0.72rem;color:#64748b;">vs</div><div style="font-weight:800;font-size:0.85rem;">' + getLabelForCode(m.srcB) + '</div></div>'; }).join('') || '<div style="color:var(--muted);font-size:0.8rem;">Piste libre</div>') + '</div>';
-    }).join('') + '</div>';
-    var listBox = document.getElementById('matchesList'); if (listBox) listBox.innerHTML = colsHtml;
-  }
-};
-renderAll();
+  setInterval(function() {
+    if (!window.state) return;
+    var startIn = document.getElementById('cfgStart');
+    if (startIn && !document.getElementById('extConfigBoxes')) {
+      var wrap = document.createElement('div'); wrap.id = 'extConfigBoxes';
+      wrap.innerHTML = '<div style="margin-top:8px;padding:8px;background:#fefce8;border:1px solid #fde047;border-radius:8px;font-size:0.78rem;"><label style="color:#854d0e;font-weight:800;">Rétro-planning : Heure limite rendu terrains</label><div style="display:flex;gap:6px;margin-top:4px;"><input type="time" id="cfgEndLimit" value="' + (state.endLimit || '') + '" onchange="calcReverseStart()"><button type="button" class="btn btn-warning btn-sm" onclick="calcReverseStart()">Calculer début</button></div><div id="revMsg" style="margin-top:4px;font-weight:700;color:#854d0e;"></div></div>';
+      startIn.parentElement.parentElement.after(wrap);
+    }
+    var plan = computeAllSlots(state.startTime), nodes = plan.nodes, total = nodes.length;
+    var done = nodes.filter(function(n) { return state.matches[n.id] && (state.matches[n.id].winner || state.matches[n.id].wo !== 'NONE'); }).length;
+    var pct = total ? Math.round((done / total) * 100) : 0;
+    var dTab = document.getElementById('tab-direct');
+    if (dTab) {
+      var pCard = document.getElementById('tourneyProgressCard');
+      if (!pCard) { pCard = document.createElement('div'); pCard.id = 'tourneyProgressCard'; dTab.prepend(pCard); }
+      pCard.innerHTML = '<div class="card" style="padding:10px 12px;margin-bottom:8px;"><div style="display:flex;justify-content:space-between;font-size:0.78rem;font-weight:800;"><span>Avancement : ' + done + ' / ' + total + ' matchs (' + pct + ' %)</span><span>Fin estimée : ' + fromMins(plan.endM) + '</span></div><div style="background:#e2e8f0;border-radius:99px;height:10px;overflow:hidden;margin-top:6px;"><div style="background:var(--success);height:100%;width:' + pct + '%;"></div></div></div>';
+    }
+    var cards = document.querySelectorAll('#matchesList .card');
+    nodes.forEach(function(n, i) {
+      var tStr = plan.map[n.id] || state.startTime || '09:00';
+      if (cards[i]) cards[i].querySelectorAll('span, div').forEach(function(el) {
+        if (el.children.length === 0 && /\(\d{2}:\d{2}\)/.test(el.textContent)) el.textContent = el.textContent.replace(/\(\d{2}:\d{2}\)/, '(' + tStr + ')');
+      });
+    });
+  }, 800);
+})();
