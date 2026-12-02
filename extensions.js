@@ -1,5 +1,12 @@
 (function() {
   if (typeof state === 'undefined') return;
+    document.addEventListener('click', function(e) {
+    var b = e.target.closest('button');
+    if (b && b.getAttribute('onclick') && b.getAttribute('onclick').indexOf('(') !== -1) {
+      var m = b.getAttribute('onclick').match(/\(['"]([^'"]+)['"]\)/);
+      if (m && state.matches && state.matches[m[1]]) window._lastOpenedMatchId = m[1];
+    }
+  }, true);
   var extra = { A1:{label:'A1 (3 sets 6j)',dur:95,rest:30}, A2:{label:'A2 (3 sets 6j pt dec.)',dur:90,rest:30}, B1:{label:'B1 (2 sets 6j + SJD)',dur:65,rest:30}, B2:{label:'B2 (2 sets 6j pt dec)',dur:60,rest:30}, C1:{label:'C1 (2 sets 4j + SJD)',dur:45,rest:15}, C2:{label:'C2 (2 sets 4j pt dec)',dur:40,rest:15}, D1:{label:'D1 (1 set 9j)',dur:35,rest:15}, D2:{label:'D2 (1 set 9j pt dec.)',dur:30,rest:15}, E:{label:'E (1 set 10 pts)',dur:15,rest:15}, F:{label:'F (2 sets 10 pts)',dur:25,rest:15} };
   if (!state.formats) state.formats = {};
   Object.keys(extra).forEach(function(k) { if (!state.formats[k]) state.formats[k] = extra[k]; });
@@ -118,20 +125,26 @@
       }
     });
 
-    var cTab = document.getElementById('tab-classement');
+    var cTab = document.getElementById('tab-classement') || document.getElementById('tab-standings') || document.getElementById('tab-rank') || Array.from(document.querySelectorAll('.tab-content, section, div[id^="tab-"]')).find(function(el) { return el.textContent.indexOf('Classement & Points FFT') !== -1 && el.id !== 'tab-direct'; });
     if (cTab && nodes.length) {
       var bBox = document.getElementById('visualBracketBox');
       if (!bBox) { bBox = document.createElement('div'); bBox.id = 'visualBracketBox'; cTab.appendChild(bBox); }
       var rounds = {};
-      nodes.forEach(function(n) { var m = state.matches[n.id]; if (!m) return; var r = m.round || 'Tableau'; if (!rounds[r]) rounds[r] = []; rounds[r].push(m); });
-bBox.innerHTML = '🌳 Progression & Arbre du Tableau' + Object.keys(rounds).map(function(r) {
-return '' + r + '' + rounds[r].map(function(m) {
-var lA = typeof getLabelForCode === 'function' ? getLabelForCode(m.srcA) : m.srcA;
-var lB = typeof getLabelForCode === 'function' ? getLabelForCode(m.srcB) : m.srcB;
-return '' + m.label + ' (' + (m.schedTime || '') + ')' + lA + '' + lB + '' + (m.score ? '' + m.score + '' : '') + '';
-}).join('') + '';
-}).join('') + '';
-}
+      nodes.forEach(function(n) {
+        var m = state.matches[n.id]; if (!m) return;
+        var r = m.round || (String(m.label || '').match(/^(Poule [A-Z]|Quart|Demi|Finale|Place|Clt|Barrage)/i) || ['Tableau'])[0];
+        if (!rounds[r]) rounds[r] = [];
+        rounds[r].push(m);
+      });
+      bBox.innerHTML = '<div class="card" style="margin-top:12px;"><h3 style="margin:0 0 8px;font-size:0.95rem;">🌳 Progression & Arbre du Tableau</h3><div class="bracket-wrap">' + Object.keys(rounds).map(function(r) {
+        return '<div class="bracket-round"><div style="font-weight:800;font-size:0.75rem;text-align:center;color:var(--primary);text-transform:uppercase;">' + r + '</div>' + rounds[r].map(function(m) {
+          var lA = typeof getLabelForCode === 'function' ? getLabelForCode(m.srcA) : (m.srcA || 'À déterminer');
+          var lB = typeof getLabelForCode === 'function' ? getLabelForCode(m.srcB) : (m.srcB || 'À déterminer');
+          return '<div class="bracket-match"><div style="font-size:0.68rem;color:var(--muted);">' + (m.label || '') + ' (' + (m.schedTime || '') + ')</div><div style="font-weight:' + (m.winner === 'A' ? '900' : '600') + ';color:' + (m.winner === 'A' ? 'var(--success)' : 'inherit') + ';">' + lA + '</div><div style="font-weight:' + (m.winner === 'B' ? '900' : '600') + ';color:' + (m.winner === 'B' ? 'var(--success)' : 'inherit') + ';">' + lB + '</div>' + (m.score ? '<div style="font-size:0.72rem;font-weight:800;color:var(--primary);margin-top:2px;">' + m.score + '</div>' : '') + '</div>';
+        }).join('') + '</div>';
+      }).join('') + '</div></div>';
+    }
+
     var modal = document.getElementById('matchModal');
     if (modal && modal.classList.contains('open') && !document.getElementById('tactileScorePad')) {
       var pad = document.createElement('div'); pad.id = 'tactileScorePad';
@@ -145,5 +158,33 @@ return '' + m.label + ' (' + (m.schedTime || '') + ')' + lA + '' + lB + '' + (m.
         if (sc && a !== '' && b !== '') { sc.value = a + '/' + b; sc.dispatchEvent(new Event('input', { bubbles: true })); }
       };
     }
+
+        var modal = document.getElementById('matchModal');
+    if (modal && modal.classList.contains('open')) {
+      var curId = window._lastOpenedMatchId;
+      var mObj = curId && state.matches ? state.matches[curId] : null;
+      if (!document.getElementById('modalActionBarExt')) {
+        var bar = document.createElement('div'); bar.id = 'modalActionBarExt';
+        bar.style.cssText = 'display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;';
+        var sb = document.createElement('button'); sb.id = 'btnStopTimerModal'; sb.type = 'button'; sb.className = 'btn btn-danger';
+        sb.style.cssText = 'flex:1;padding:10px 12px;font-size:0.88rem;font-weight:800;'; sb.innerHTML = '⏹️ Stopper chrono';
+        sb.onclick = function() { var id = window._lastOpenedMatchId; if (id && state.matches[id]) { state.matches[id].start = null; if (typeof saveState === 'function') saveState(); if (typeof renderAll === 'function') renderAll(); modal.classList.remove('open'); } };
+        var lk = document.createElement('button'); lk.id = 'btnLockMatchModal'; lk.type = 'button'; lk.className = 'btn btn-outline';
+        lk.style.cssText = 'flex:1;padding:10px 12px;font-size:0.88rem;font-weight:800;border-width:2px;';
+        lk.onclick = function() { var id = window._lastOpenedMatchId; if (id && state.matches[id]) { state.matches[id].locked = !state.matches[id].locked; if (typeof saveState === 'function') saveState(); } };
+        bar.appendChild(sb); bar.appendChild(lk);
+        var firstSel = modal.querySelector('select');
+        if (firstSel && firstSel.parentElement) firstSel.parentElement.before(bar);
+      }
+      var sb2 = document.getElementById('btnStopTimerModal'), lk2 = document.getElementById('btnLockMatchModal');
+      if (sb2) sb2.style.display = (mObj && mObj.start) ? 'inline-flex' : 'none';
+      if (lk2 && mObj) {
+        lk2.innerHTML = mObj.locked ? '🔒 Déverrouiller' : '🔓 Verrouiller';
+        lk2.style.borderColor = mObj.locked ? 'var(--danger)' : 'var(--primary)';
+        lk2.style.color = mObj.locked ? 'var(--danger)' : 'var(--primary)';
+        modal.querySelectorAll('input, select').forEach(function(el) { el.disabled = !!mObj.locked; });
+      }
+    }
+
 }, 800);
 })();
