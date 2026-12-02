@@ -55,3 +55,154 @@
     cfgTab.appendChild(f);
   }
 })();
+/* === 1. REPARATION PAIEMENT CAISSE === */
+document.addEventListener('click', function(e) {
+  var btn = e.target.closest('button');
+  if (!btn) return;
+  var txt = (btn.textContent || '').toLowerCase();
+  if (txt.indexOf('pay') !== -1 || txt.indexOf('encais') !== -1 || txt.indexOf('valid') !== -1) {
+    setTimeout(function() { if (typeof renderAll === 'function') renderAll(); }, 50);
+  }
+}, true);
+
+/* === 2. RECALCUL HORAIRE AUTOMATIQUE EN TEMPS REEL === */
+if (typeof finalizeSchedule === 'function') {
+  var _origFinalizeSched = finalizeSchedule;
+  finalizeSchedule = function() {
+    var struct = _origFinalizeSched();
+    var nowDate = new Date();
+    var nowMins = nowDate.getHours() * 60 + nowDate.getMinutes();
+    var courtEnd = {}, teamEnd = {};
+    struct.nodes.forEach(function(n) {
+      var m = state.matches[n.id];
+      if (!m) return;
+      var fmt = state.formats[m.format] || { dur: 45, rest: 15 };
+      var cId = String(m.court || 'auto');
+      if (m.winner || m.wo !== 'NONE') {
+        var fin = m.endTime ? timeToMins(m.endTime) : (m.start ? Math.min(nowMins, Math.round(m.start / 60000) % 1440 + fmt.dur) : timeToMins(m.time || state.startTime) + fmt.dur);
+        if (cId !== 'auto') courtEnd[cId] = Math.max(courtEnd[cId] || 0, fin);
+        if (m.srcA) teamEnd[m.srcA] = Math.max(teamEnd[m.srcA] || 0, fin + fmt.rest);
+        if (m.srcB) teamEnd[m.srcB] = Math.max(teamEnd[m.srcB] || 0, fin + fmt.rest);
+      } else if (m.start) {
+        var stDate = new Date(m.start);
+        var estFin = Math.max(stDate.getHours() * 60 + stDate.getMinutes() + fmt.dur, nowMins + 5);
+        if (cId !== 'auto') courtEnd[cId] = Math.max(courtEnd[cId] || 0, estFin);
+        if (m.srcA) teamEnd[m.srcA] = Math.max(teamEnd[m.srcA] || 0, estFin + fmt.rest);
+        if (m.srcB) teamEnd[m.srcB] = Math.max(teamEnd[m.srcB] || 0, estFin + fmt.rest);
+      } else {
+        var base = timeToMins(m.time || n.time || state.startTime);
+        var nextAvail = Math.max(base, (cId !== 'auto' ? (courtEnd[cId] || 0) : 0), (teamEnd[m.srcA] || 0), (teamEnd[m.srcB] || 0));
+        m.time = String(Math.floor(nextAvail / 60) % 24).padStart(2, '0') + ':' + String(nextAvail % 60).padStart(2, '0');
+        n.time = m.time;
+        if (cId !== 'auto') courtEnd[cId] = nextAvail + fmt.dur;
+        if (m.srcA) teamEnd[m.srcA] = nextAvail + fmt.dur + fmt.rest;
+        if (m.srcB) teamEnd[m.srcB] = nextAvail + fmt.dur + fmt.rest;
+      }
+    });
+    return struct;
+  };
+}
+
+function calcReverseStart() {
+  var lim = document.getElementById('cfgEndLimit').value; if (!lim) return;
+  state.endLimit = lim;
+  var struct = finalizeSchedule(), nodes = struct.nodes;
+  var firstEst = nodes.length ? timeToMins(nodes[0].time || nodes[0].estTime || state.startTime) : timeToMins(state.startTime);
+  var lastEnd = nodes.reduce(function(mx, n) { return Math.max(mx, timeToMins(n.time || n.estTime || state.startTime) + (state.formats[n.format] || { dur: 45 }).dur); }, firstEst);
+  var ideal = Math.max(360, timeToMins(lim) - Math.max(0, lastEnd - firstEst));
+  var h = String(Math.floor(ideal / 60)).padStart(2, '0'), m = String(ideal % 60).padStart(2, '0');
+  state.startTime = h + ':' + m; document.getElementById('cfgStart').value = state.startTime;
+  document.getElementById('revMsg').textContent = 'Debut calcule a ' + h + ':' + m + ' pour finir a ' + lim;
+  saveState(); renderAll();
+}
+/* === 3. FENETRE DE MATCH COMPLETE === */
+function setPadScore(side, val) { document.getElementById('pad' + side).value = val; syncPadToScore(); }
+function syncPadToScore() {
+  var a = document.getElementById('padA').value, b = document.getElementById('padB').value;
+  var modal = document.getElementById('matchModal'), scIn = document.getElementById('extScoreInput') || (modal ? modal.querySelector('input[type="text"]') : null);
+  if (scIn && a !== '' && b !== '') {
+    scIn.value = a + '/' + b;
+    scIn.dispatchEvent(new Event('input', { bubbles: true }));
+    scIn.dispatchEvent(new Event('change', { bubbles: true }));
+    var winSel = Array.from(modal.querySelectorAll('select')).find(function(s) { return Array.from(s.options).some(function(o) { return o.value === 'A'; }); });
+    if (winSel && Number(a) !== Number(b)) { winSel.value = Number(a) > Number(b) ? 'A' : 'B'; winSel.dispatchEvent(new Event('change', { bubbles: true })); }
+  }
+}
+
+var _origOpenMatchModal = openMatchModal;
+openMatchModal = function(id) {
+  _origOpenMatchModal(id);
+  var modal = document.getElementById('matchModal'); if (!modal) return;
+  modal.dataset.curMatchId = id;
+  var m = state.matches[id];
+  if (!document.getElementById('modalActionBarExt')) {
+    var bar = document.createElement('div'); bar.id = 'modalActionBarExt';
+    bar.style.cssText = 'display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;';
+    var sb = document.createElement('button'); sb.id = 'btnStopTimerModal'; sb.type = 'button'; sb.className = 'btn btn-danger';
+    sb.style.cssText = 'flex:1;padding:10px 12px;font-size:0.88rem;font-weight:800;'; sb.innerHTML = '⏹️ Stopper chrono';
+    sb.onclick = function() { var c = modal.dataset.curMatchId; if (c && state.matches[c]) { state.matches[c].start = null; saveState(); renderAll(); modal.classList.remove('open'); } };
+    var lk = document.createElement('button'); lk.id = 'btnLockMatchModal'; lk.type = 'button'; lk.className = 'btn btn-outline';
+    lk.style.cssText = 'flex:1;padding:10px 12px;font-size:0.88rem;font-weight:800;border-width:2px;';
+    lk.onclick = function() { var c = modal.dataset.curMatchId; if (c && state.matches[c]) { state.matches[c].locked = !state.matches[c].locked; saveState(); openMatchModal(c); } };
+    bar.appendChild(sb); bar.appendChild(lk);
+
+    var pad = document.createElement('div'); pad.id = 'tactileScorePad'; pad.className = 'tactile-pad';
+    pad.innerHTML = '<div><div style="font-size:0.75rem;font-weight:800;">Equipe A</div><div style="display:flex;gap:4px;justify-content:center;margin:4px 0;"><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'A\',9)">9</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'A\',8)">8</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'A\',7)">7</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'A\',6)">6</button></div><input type="number" id="padA" class="tactile-num" inputmode="numeric" oninput="syncPadToScore()"></div><div><div style="font-size:0.75rem;font-weight:800;">Equipe B</div><div style="display:flex;gap:4px;justify-content:center;margin:4px 0;"><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'B\',9)">9</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'B\',8)">8</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'B\',7)">7</button><button type="button" class="btn btn-outline btn-sm" onclick="setPadScore(\'B\',6)">6</button></div><input type="number" id="padB" class="tactile-num" inputmode="numeric" oninput="syncPadToScore()"></div>';
+
+    var firstSel = modal.querySelector('select');
+    if (firstSel && firstSel.parentElement) { firstSel.parentElement.before(bar); firstSel.parentElement.before(pad); }
+    if (!modal.querySelector('input[type="text"]')) {
+      var scDiv = document.createElement('div'); scDiv.style.marginBottom = '8px';
+      scDiv.innerHTML = '<label style="font-weight:800;font-size:0.8rem;">Score (ex: 6/4 6/3 ou 9/7)</label><input type="text" id="extScoreInput" placeholder="Ex: 6/4 6/3">';
+      pad.after(scDiv);
+    }
+  }
+  var parts = ((m && m.score) || '').split('/').map(function(x) { return x.replace(/[^0-9]/g, ''); });
+  if (document.getElementById('padA')) document.getElementById('padA').value = parts[0] || '';
+  if (document.getElementById('padB')) document.getElementById('padB').value = parts[1] || '';
+  var scIn2 = document.getElementById('extScoreInput') || modal.querySelector('input[type="text"]');
+  if (scIn2 && m) scIn2.value = m.score || '';
+  var sb2 = document.getElementById('btnStopTimerModal'), lk2 = document.getElementById('btnLockMatchModal');
+  if (sb2) sb2.style.display = (m && m.start) ? 'inline-flex' : 'none';
+  if (lk2 && m) {
+    lk2.innerHTML = m.locked ? '🔒 Déverrouiller' : '🔓 Verrouiller';
+    lk2.style.borderColor = m.locked ? 'var(--danger)' : 'var(--primary)';
+    lk2.style.color = m.locked ? 'var(--danger)' : 'var(--primary)';
+    modal.querySelectorAll('input, select').forEach(function(el) { el.disabled = !!m.locked; });
+  }
+};
+
+var _origSaveMatchModal = typeof saveMatchModal === 'function' ? saveMatchModal : null;
+if (_origSaveMatchModal) {
+  saveMatchModal = function() {
+    var modal = document.getElementById('matchModal'), c = modal ? modal.dataset.curMatchId : null, scIn = document.getElementById('extScoreInput');
+    if (c && state.matches[c] && scIn) state.matches[c].score = scIn.value.trim();
+    _origSaveMatchModal();
+  };
+}
+
+/* === 4. DIRECT, AVANCEMENT & MODE TV COLONNES === */
+var _origRenderDirectUlt = renderDirect;
+renderDirect = function() {
+  _origRenderDirectUlt();
+  var struct = finalizeSchedule(), totalM = struct.nodes.length;
+  var doneM = struct.nodes.filter(function(n) { return state.matches[n.id].winner || state.matches[n.id].wo !== 'NONE'; }).length;
+  var pct = totalM ? Math.round((doneM / totalM) * 100) : 0;
+  var lastNode = totalM ? struct.nodes[totalM - 1] : null;
+  var lastEst = lastNode ? (lastNode.time || lastNode.estTime || state.startTime) : state.startTime;
+  var dTab = document.getElementById('tab-direct');
+  if (dTab && !document.body.classList.contains('tv-mode')) {
+    var pCard = document.getElementById('tourneyProgressCard');
+    if (!pCard) { pCard = document.createElement('div'); pCard.id = 'tourneyProgressCard'; dTab.prepend(pCard); }
+    pCard.innerHTML = '<div class="card" style="padding:10px 12px;"><div style="display:flex;justify-content:space-between;font-size:0.78rem;font-weight:800;"><span>Avancement : ' + doneM + ' / ' + totalM + ' matchs (' + pct + ' %)</span><span>Fin estimee : ' + lastEst + '</span></div><div class="prog-bar-wrap"><div class="prog-bar-fill" style="width:' + pct + '%;"></div></div></div>';
+  }
+  if (document.body.classList.contains('tv-mode')) {
+    var openCourts = state.courts.filter(function(c) { return c.open; });
+    var colsHtml = '<div style="display:grid;grid-template-columns:repeat(' + Math.max(1, openCourts.length) + ',minmax(220px,1fr));gap:12px;margin-top:10px;">' + openCourts.map(function(c) {
+      var cMatches = struct.nodes.map(function(n) { return state.matches[n.id]; }).filter(function(m) { return m && String(m.court) === String(c.id) && !m.winner && m.wo === 'NONE'; });
+      return '<div class="card" style="border-top:5px solid var(--primary);"><div style="font-weight:900;font-size:1rem;color:var(--primary);margin-bottom:8px;">' + c.name + '</div>' + (cMatches.slice(0, 3).map(function(m, idx) { return '<div style="padding:8px;margin-bottom:6px;border-radius:8px;background:' + (m.start ? '#dcfce7' : '#f8fafc') + ';border:1px solid ' + (m.start ? '#16a34a' : '#cbd5e1') + ';"><div style="font-size:0.72rem;font-weight:800;color:' + (m.start ? '#15803d' : '#64748b') + ';">' + (m.start ? 'EN COURS' : (idx === 0 ? 'A SUIVRE' : (m.time || ''))) + '</div><div style="font-weight:800;font-size:0.85rem;margin-top:2px;">' + getLabelForCode(m.srcA) + '</div><div style="font-size:0.72rem;color:#64748b;">vs</div><div style="font-weight:800;font-size:0.85rem;">' + getLabelForCode(m.srcB) + '</div></div>'; }).join('') || '<div style="color:var(--muted);font-size:0.8rem;">Piste libre</div>') + '</div>';
+    }).join('') + '</div>';
+    var listBox = document.getElementById('matchesList'); if (listBox) listBox.innerHTML = colsHtml;
+  }
+};
+renderAll();
