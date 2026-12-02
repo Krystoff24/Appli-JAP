@@ -213,34 +213,54 @@ if (_origSaveMatchModal) {
 /* === 4. DIRECT, AVANCEMENT & MODE TV COLONNES === */
 var _origRenderDirectUlt = renderDirect;
 renderDirect = function() {
+  if (state.endLimit && typeof calcReverseStart === 'function') calcReverseStart(true);
+  var sim = (typeof computeTheoreticalSchedule === 'function') ? computeTheoreticalSchedule(state.startTime) : null;
   _origRenderDirectUlt();
-  var struct = finalizeSchedule(), totalM = struct.nodes.length;
-  var doneM = struct.nodes.filter(function(n) { return state.matches[n.id].winner || state.matches[n.id].wo !== 'NONE'; }).length;
+
+  var struct = finalizeSchedule();
+  var nodes = struct.nodes || [];
+  var totalM = nodes.length;
+  var doneM = nodes.filter(function(n) { return state.matches[n.id] && (state.matches[n.id].winner || state.matches[n.id].wo !== 'NONE'); }).length;
   var pct = totalM ? Math.round((doneM / totalM) * 100) : 0;
-  var lastNode = totalM ? struct.nodes[totalM - 1] : null;
-  var lastEst = lastNode ? (lastNode.time || lastNode.estTime || state.startTime) : state.startTime;
+
+  var maxEndMins = timeToMins(state.startTime || '09:00');
+  var cards = document.querySelectorAll('#matchesList .card');
+  nodes.forEach(function(n, idx) {
+    var m = state.matches[n.id];
+    if (!m) return;
+    var fmt = state.formats[m.format || state.defFormat || 'C1'] || { dur: 45 };
+    var tStr = m.schedTime || m.time || state.startTime || '09:00';
+    var endM = timeToMins(tStr) + (Number(fmt.dur) || 45);
+    if (endM > maxEndMins) maxEndMins = endM;
+    if (cards[idx]) {
+      var badges = cards[idx].querySelectorAll('span, div');
+      badges.forEach(function(el) {
+        if (el.children.length === 0 && /\(\d{2}:\d{2}\)/.test(el.textContent)) {
+          el.textContent = el.textContent.replace(/\(\d{2}:\d{2}\)/, '(' + tStr + ')');
+        }
+      });
+    }
+  });
+
+  var finH = String(Math.floor(maxEndMins / 60) % 24).padStart(2, '0');
+  var finM = String(maxEndMins % 60).padStart(2, '0');
+  var lastEst = finH + ':' + finM;
+
   var dTab = document.getElementById('tab-direct');
   if (dTab && !document.body.classList.contains('tv-mode')) {
     var pCard = document.getElementById('tourneyProgressCard');
     if (!pCard) { pCard = document.createElement('div'); pCard.id = 'tourneyProgressCard'; dTab.prepend(pCard); }
-    pCard.innerHTML = '<div class="card" style="padding:10px 12px;"><div style="display:flex;justify-content:space-between;font-size:0.78rem;font-weight:800;"><span>Avancement : ' + doneM + ' / ' + totalM + ' matchs (' + pct + ' %)</span><span>Fin estimee : ' + lastEst + '</span></div><div class="prog-bar-wrap"><div class="prog-bar-fill" style="width:' + pct + '%;"></div></div></div>';
+    pCard.innerHTML = '<div class="card" style="padding:10px 12px;"><div style="display:flex;justify-content:space-between;font-size:0.78rem;font-weight:800;"><span>Avancement : ' + doneM + ' / ' + totalM + ' matchs (' + pct + ' %)</span><span>Fin estimée : ' + lastEst + '</span></div><div class="prog-bar-wrap"><div class="prog-bar-fill" style="width:' + pct + '%;"></div></div></div>';
   }
-  
-    struct.nodes.forEach(function(n) {
-    var m = state.matches[n.id];
-    var cardEl = document.querySelector('[data-match-id="' + n.id + '"]') || document.getElementById('match_' + n.id);
-    if (m && cardEl) {
-      cardEl.innerHTML = cardEl.innerHTML.replace(/\b([01]\d|2[0-3]):[0-5]\d\b/, m.time);
-    }
-  });
 
   if (document.body.classList.contains('tv-mode')) {
     var openCourts = state.courts.filter(function(c) { return c.open; });
     var colsHtml = '<div style="display:grid;grid-template-columns:repeat(' + Math.max(1, openCourts.length) + ',minmax(220px,1fr));gap:12px;margin-top:10px;">' + openCourts.map(function(c) {
-      var cMatches = struct.nodes.map(function(n) { return state.matches[n.id]; }).filter(function(m) { return m && String(m.court) === String(c.id) && !m.winner && m.wo === 'NONE'; });
-      return '<div class="card" style="border-top:5px solid var(--primary);"><div style="font-weight:900;font-size:1rem;color:var(--primary);margin-bottom:8px;">' + c.name + '</div>' + (cMatches.slice(0, 3).map(function(m, idx) { return '<div style="padding:8px;margin-bottom:6px;border-radius:8px;background:' + (m.start ? '#dcfce7' : '#f8fafc') + ';border:1px solid ' + (m.start ? '#16a34a' : '#cbd5e1') + ';"><div style="font-size:0.72rem;font-weight:800;color:' + (m.start ? '#15803d' : '#64748b') + ';">' + (m.start ? 'EN COURS' : (idx === 0 ? 'A SUIVRE' : (m.time || ''))) + '</div><div style="font-weight:800;font-size:0.85rem;margin-top:2px;">' + getLabelForCode(m.srcA) + '</div><div style="font-size:0.72rem;color:#64748b;">vs</div><div style="font-weight:800;font-size:0.85rem;">' + getLabelForCode(m.srcB) + '</div></div>'; }).join('') || '<div style="color:var(--muted);font-size:0.8rem;">Piste libre</div>') + '</div>';
+      var cMatches = nodes.map(function(n) { return state.matches[n.id]; }).filter(function(m) { return m && String(m.court) === String(c.id) && !m.winner && m.wo === 'NONE'; });
+      return '<div class="card" style="border-top:5px solid var(--primary);"><div style="font-weight:900;font-size:1rem;color:var(--primary);margin-bottom:8px;">' + c.name + '</div>' + (cMatches.slice(0, 3).map(function(m, idx) { return '<div style="padding:8px;margin-bottom:6px;border-radius:8px;background:' + (m.start ? '#dcfce7' : '#f8fafc') + ';border:1px solid ' + (m.start ? '#16a34a' : '#cbd5e1') + ';"><div style="font-size:0.72rem;font-weight:800;color:' + (m.start ? '#15803d' : '#64748b') + ';">' + (m.start ? 'EN COURS' : (idx === 0 ? 'À SUIVRE (' + (m.schedTime || m.time || '') + ')' : (m.schedTime || m.time || ''))) + '</div><div style="font-weight:800;font-size:0.85rem;margin-top:2px;">' + getLabelForCode(m.srcA) + '</div><div style="font-size:0.72rem;color:#64748b;">vs</div><div style="font-weight:800;font-size:0.85rem;">' + getLabelForCode(m.srcB) + '</div></div>'; }).join('') || '<div style="color:var(--muted);font-size:0.8rem;">Piste libre</div>') + '</div>';
     }).join('') + '</div>';
     var listBox = document.getElementById('matchesList'); if (listBox) listBox.innerHTML = colsHtml;
   }
 };
 renderAll();
+
