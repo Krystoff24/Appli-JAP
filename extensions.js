@@ -72,6 +72,30 @@
     }
   });
 
+    document.addEventListener('input', function(e) {
+    var modal = document.getElementById('matchModal');
+    if (!modal || !modal.classList.contains('open')) return;
+    if (e.target && e.target.tagName === 'INPUT' && e.target.type === 'text') {
+      var val = e.target.value.trim();
+      var sets = val.split(/[\s,;]+/).filter(Boolean);
+      var sA = 0, sB = 0;
+      sets.forEach(function(st) {
+        var m = st.match(/^(\d+)\s*[\/\-:]\s*(\d+)$/);
+        if (m) {
+          var a = parseInt(m[1], 10), b = parseInt(m[2], 10);
+          if (a > b) sA++; else if (b > a) sB++;
+        }
+      });
+      var winSel = Array.from(modal.querySelectorAll('select')).find(function(s) {
+        return Array.from(s.options).some(function(o) { return o.value === 'A'; });
+      });
+      if (winSel && (sA > 0 || sB > 0) && sA !== sB) {
+        winSel.value = sA > sB ? 'A' : 'B';
+        winSel.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+  }, true);
+
   setInterval(function() {
     var hdr = document.querySelector('header');
     if (hdr && !document.getElementById('japExtBar')) {
