@@ -132,5 +132,18 @@ return '' + m.label + ' (' + (m.schedTime || '') + ')' + lA + '' + lB + '' + (m.
 }).join('') + '';
 }).join('') + '';
 }
+    var modal = document.getElementById('matchModal');
+    if (modal && modal.classList.contains('open') && !document.getElementById('tactileScorePad')) {
+      var pad = document.createElement('div'); pad.id = 'tactileScorePad';
+      pad.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0;padding:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;text-align:center;';
+      pad.innerHTML = '<div><div style="font-size:0.75rem;font-weight:800;">Équipe A</div><div style="display:flex;gap:4px;justify-content:center;margin:4px 0;"><button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById(\'padA\').value=9;syncPad()">9</button><button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById(\'padA\').value=8;syncPad()">8</button><button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById(\'padA\').value=7;syncPad()">7</button><button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById(\'padA\').value=6;syncPad()">6</button></div><input type="number" id="padA" style="width:56px;height:40px;font-size:1.3rem;font-weight:900;text-align:center;" oninput="syncPad()"></div><div><div style="font-size:0.75rem;font-weight:800;">Équipe B</div><div style="display:flex;gap:4px;justify-content:center;margin:4px 0;"><button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById(\'padB\').value=9;syncPad()">9</button><button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById(\'padB\').value=8;syncPad()">8</button><button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById(\'padB\').value=7;syncPad()">7</button><button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById(\'padB\').value=6;syncPad()">6</button></div><input type="number" id="padB" style="width:56px;height:40px;font-size:1.3rem;font-weight:900;text-align:center;" oninput="syncPad()"></div>';
+      var firstSel = modal.querySelector('select');
+      if (firstSel && firstSel.parentElement) firstSel.parentElement.before(pad);
+      window.syncPad = function() {
+        var a = document.getElementById('padA').value, b = document.getElementById('padB').value;
+        var sc = modal.querySelector('input[type="text"]');
+        if (sc && a !== '' && b !== '') { sc.value = a + '/' + b; sc.dispatchEvent(new Event('input', { bubbles: true })); }
+      };
+    }
 }, 800);
 })();
