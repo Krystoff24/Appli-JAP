@@ -183,11 +183,19 @@
       };
     }
 
-        var modal = document.getElementById('matchModal');
+            var modal = document.getElementById('matchModal');
     if (modal && modal.classList.contains('open')) {
       var curId = window._lastOpenedMatchId;
       var mObj = curId && state.matches ? state.matches[curId] : null;
+      if (curId && modal.dataset.lastInitId !== curId) {
+        modal.dataset.lastInitId = curId;
+        var scBox = modal.querySelector('input[type="text"]');
+        if (scBox && mObj) scBox.value = mObj.score || '';
+        if (document.getElementById('padA')) document.getElementById('padA').value = '';
+        if (document.getElementById('padB')) document.getElementById('padB').value = '';
+      }
       if (!document.getElementById('modalActionBarExt')) {
+if (!document.getElementById('modalActionBarExt')) {
         var bar = document.createElement('div'); bar.id = 'modalActionBarExt';
         bar.style.cssText = 'display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;';
         var sb = document.createElement('button'); sb.id = 'btnStopTimerModal'; sb.type = 'button'; sb.className = 'btn btn-danger';
