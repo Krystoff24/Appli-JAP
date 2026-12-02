@@ -77,17 +77,27 @@
     }
   });
 
-  document.addEventListener('input', function(e) {
+    document.addEventListener('input', function(e) {
     var modal = document.getElementById('matchModal');
     if (!modal || !modal.classList.contains('open')) return;
     if (e.target && e.target.tagName === 'INPUT' && e.target.type === 'text') {
+      var curId = window._lastOpenedMatchId;
+      var mObj = curId && state.matches ? state.matches[curId] : null;
+      var fmtSel = Array.from(modal.querySelectorAll('select')).find(function(s) { return Array.from(s.options).some(function(o) { return o.value === 'B2' || o.value === 'C1'; }); });
+      var fmt = (fmtSel && fmtSel.value) || (mObj && mObj.format) || state.defFormat || 'C1';
+      var setsNeeded = (fmt === 'D1' || fmt === 'D2' || fmt === 'E') ? 1 : 2;
       var sets = e.target.value.trim().split(/[\s,;]+/).filter(Boolean), sA = 0, sB = 0;
       sets.forEach(function(st) {
         var m = st.match(/^(\d+)\s*[\/\-:]\s*(\d+)$/);
         if (m) { var a = parseInt(m[1], 10), b = parseInt(m[2], 10); if (a > b) sA++; else if (b > a) sB++; }
       });
       var winSel = Array.from(modal.querySelectorAll('select')).find(function(s) { return Array.from(s.options).some(function(o) { return o.value === 'A'; }); });
-      if (winSel && (sA > 0 || sB > 0) && sA !== sB) { winSel.value = sA > sB ? 'A' : 'B'; winSel.dispatchEvent(new Event('change', { bubbles: true })); }
+      if (winSel) {
+        if (sA >= setsNeeded && sA > sB) winSel.value = 'A';
+        else if (sB >= setsNeeded && sB > sA) winSel.value = 'B';
+        else winSel.value = '';
+        winSel.dispatchEvent(new Event('change', { bubbles: true }));
+      }
     }
   }, true);
 
