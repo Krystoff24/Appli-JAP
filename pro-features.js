@@ -1,7 +1,7 @@
 (function() {
   if (typeof state === 'undefined') return;
   var st = document.createElement('style');
-  st.textContent = '.padel-courts-grid{display:flex;gap:10px;overflow-x:auto;padding:6px 2px 10px;scroll-snap-type:x mandatory;}.padel-court{min-width:270px;flex:1;scroll-snap-align:start;background:#1d4ed8 url("terrain-bleu.png") center/cover no-repeat;border:3px solid #0f172a;border-radius:12px;padding:8px;color:#fff;position:relative;box-shadow:0 4px 10px rgba(0,0,0,0.28);}.padel-court.ocre{background-color:#c2410c;background-image:url("terrain-ocre.png");}.padel-court.warn{border-color:#f59e0b;box-shadow:0 0 12px #f59e0b;}.padel-court.over{border-color:#ef4444;box-shadow:0 0 14px #ef4444;}.padel-field-row{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;min-height:84px;}.padel-net-v{width:2px;height:76px;border-left:2px dashed rgba(255,255,255,0.9);display:flex;align-items:center;justify-content:center;}.padel-net-v span{background:#0f172a;color:#38bdf8;font-size:0.68rem;font-weight:900;padding:2px 6px;border-radius:99px;white-space:nowrap;}.padel-side{background:rgba(15,23,42,0.74);backdrop-filter:blur(2px);border-radius:6px;padding:6px 5px;font-size:0.74rem;font-weight:800;text-align:center;min-height:46px;display:flex;align-items:center;justify-content:center;}';
+  st.textContent = '.padel-courts-grid{display:flex;gap:10px;overflow-x:auto;padding:6px 2px 10px;scroll-snap-type:x mandatory;}.padel-court{min-width:280px;min-height:145px;flex:1;scroll-snap-align:start;background:#1d4ed8 url("https://github.io") center/cover no-repeat;border:3px solid #0f172a;border-radius:12px;padding:10px;color:#fff;position:relative;box-shadow:0 4px 12px rgba(0,0,0,0.3);display:flex;flex-direction:column;justify-content:space-between;}.padel-court.ocre{background-color:#c2410c;background-image:url("https://github.io");}.padel-court.warn{border-color:#f59e0b;box-shadow:0 0 14px #f59e0b;}.padel-court.over{border-color:#ef4444;box-shadow:0 0 16px #ef4444;}.padel-field-row{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;flex:1;margin-top:4px;}.padel-net-v{width:2px;height:85px;border-left:2px dashed rgba(255,255,255,0.9);display:flex;align-items:center;justify-content:center;}.padel-net-v span{background:rgba(15,23,42,0.9);color:#38bdf8;font-size:0.7rem;font-weight:900;padding:3px 7px;border-radius:99px;white-space:nowrap;}.padel-side{background:rgba(15,23,42,0.68);backdrop-filter:blur(2px);border-radius:8px;padding:6px;font-size:0.76rem;font-weight:800;text-align:center;min-height:48px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.2);}';
   document.head.appendChild(st);
 
   window.seedTeamsFFT = function() {
@@ -81,11 +81,12 @@
   setInterval(function() {
     var dTab = document.getElementById('tab-direct');
     if (dTab) {
-      var cBox = document.getElementById('padelCourtsView');
+            var cBox = document.getElementById('padelCourtsView');
       if (!cBox) { cBox = document.createElement('div'); cBox.id = 'padelCourtsView'; dTab.prepend(cBox); }
       var openCourts = (state.courts || []).filter(function(c) { return c.open; });
       var nodes = (typeof finalizeSchedule === 'function') ? (finalizeSchedule().nodes || []) : [];
-      var toolbar = document.body.classList.contains('tv-mode') ? '' : '<div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap;"><button type="button" class="btn btn-warning btn-sm" onclick="addGlobalDelay(15)">⏸️ Pause +15 min</button><button type="button" class="btn btn-outline btn-sm" onclick="addGlobalDelay(30)">⏸️ Pause +30 min</button></div>';
+      var ocreTop = state.courtTheme === 'ocre' ? ' ocre' : '';
+      var toolbar = document.body.classList.contains('tv-mode') ? '' : '<div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap;align-items:center;"><button type="button" class="btn btn-warning btn-sm" onclick="addGlobalDelay(15)">⏸️ Pause +15 min</button><button type="button" class="btn btn-outline btn-sm" onclick="addGlobalDelay(30)">⏸️ Pause +30 min</button><button type="button" class="btn btn-outline btn-sm" onclick="state.courtTheme=(state.courtTheme===\'ocre\'?\'bleu\':\'ocre\');saveState();">🎨 Bleu / Ocre</button></div>';
       cBox.innerHTML = toolbar + '<div class="padel-courts-grid">' + openCourts.map(function(c) {
         var liveM = nodes.map(function(n) { return state.matches[n.id]; }).find(function(m) { return m && String(m.court) === String(c.id) && m.start && !m.winner && m.wo === 'NONE'; });
         var nextM = nodes.map(function(n) { return state.matches[n.id]; }).find(function(m) { return m && String(m.court) === String(c.id) && !m.start && !m.winner && m.wo === 'NONE'; });
@@ -94,10 +95,10 @@
         var cls = !liveM ? '' : (mins >= dur ? 'over' : (mins >= dur - 5 ? 'warn' : ''));
         var topTxt = liveM ? (typeof getLabelForCode === 'function' ? getLabelForCode(liveM.srcA) : liveM.srcA) : (nextM ? 'À suivre (' + (nextM.schedTime || '') + ')' : 'Piste libre');
         var botTxt = liveM ? (typeof getLabelForCode === 'function' ? getLabelForCode(liveM.srcB) : liveM.srcB) : (nextM ? ((typeof getLabelForCode === 'function' ? getLabelForCode(nextM.srcA) : nextM.srcA) + ' vs ' + (typeof getLabelForCode === 'function' ? getLabelForCode(nextM.srcB) : nextM.srcB)) : 'En attente');
-        var netTxt = liveM ? ('⏱️ ' + mins + ' / ' + dur + ' min') : 'FILET';
-        var ocreCls = state.courtTheme === 'ocre' ? ' ocre' : '';
-        return '<div class="padel-court' + ocreCls + ' ' + cls + '" style="min-width:0;"><div style="font-size:0.72rem;font-weight:900;text-transform:uppercase;margin-bottom:6px;display:flex;justify-content:space-between;background:rgba(15,23,42,0.75);padding:2px 7px;border-radius:6px;"><span>' + c.name + '</span><span>' + (liveM ? (mins >= dur ? '🔴 DÉPASSÉ' : '🟢 EN JEU') : '⚪ LIBRE') + '</span></div><div class="padel-field-row"><div class="padel-side">' + topTxt + '</div><div class="padel-net-v"><span>' + netTxt + '</span></div><div class="padel-side">' + botTxt + '</div></div></div>';
+        var netTxt = liveM ? ('⏱️ ' + mins + ' / ' + dur + 'm') : 'FILET';
+        return '<div class="padel-court' + ocreTop + ' ' + cls + '"><div style="font-size:0.72rem;font-weight:900;text-transform:uppercase;display:flex;justify-content:space-between;background:rgba(15,23,42,0.75);padding:2px 8px;border-radius:6px;"><span>' + c.name + '</span><span>' + (liveM ? (mins >= dur ? '🔴 DÉPASSÉ' : '🟢 EN JEU') : '⚪ LIBRE') + '</span></div><div class="padel-field-row"><div class="padel-side">' + topTxt + '</div><div class="padel-net-v"><span>' + netTxt + '</span></div><div class="padel-side">' + botTxt + '</div></div></div>';
       }).join('') + '</div>';
+
     }
 
     var tTab = document.getElementById('tab-teams') || document.getElementById('tab-equipes');
