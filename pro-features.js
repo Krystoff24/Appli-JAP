@@ -1,7 +1,7 @@
 (function() {
   if (typeof state === 'undefined') return;
   var st = document.createElement('style');
-  st.textContent = '.padel-courts-grid{display:flex;gap:10px;overflow-x:auto;padding:6px 2px 10px;scroll-snap-type:x mandatory;}.padel-court{min-width:230px;flex:1;scroll-snap-align:start;background:#1d4ed8;border:4px solid #0f172a;border-radius:10px;padding:8px;color:#fff;position:relative;box-shadow:0 3px 8px rgba(0,0,0,0.18);}.padel-court.warn{border-color:#f59e0b;box-shadow:0 0 12px #f59e0b;}.padel-court.over{border-color:#ef4444;box-shadow:0 0 14px #ef4444;}.padel-net{border-top:2px dashed rgba(255,255,255,0.85);margin:8px 0;position:relative;text-align:center;}.padel-net span{background:#0f172a;color:#38bdf8;font-size:0.72rem;font-weight:900;padding:1px 7px;border-radius:99px;position:relative;top:-10px;}.padel-side{background:rgba(255,255,255,0.12);border-radius:6px;padding:5px 6px;font-size:0.76rem;font-weight:800;text-align:center;min-height:32px;display:flex;align-items:center;justify-content:center;}';
+  st.textContent = '.padel-courts-grid{display:flex;gap:10px;overflow-x:auto;padding:6px 2px 10px;scroll-snap-type:x mandatory;}.padel-court{min-width:230px;flex:1;scroll-snap-align:start;background:#1d4ed8 url("terrain-bleu.png") center/cover no-repeat;border:4px solid #0f172a;border-radius:10px;padding:8px;color:#fff;position:relative;box-shadow:0 3px 8px rgba(0,0,0,0.28);}.padel-court.ocre{background-color:#c2410c;background-image:url("terrain-ocre.png");}.padel-court.warn{border-color:#f59e0b;box-shadow:0 0 12px #f59e0b;}.padel-court.over{border-color:#ef4444;box-shadow:0 0 14px #ef4444;}.padel-net{border-top:2px dashed rgba(255,255,255,0.9);margin:8px 0;position:relative;text-align:center;}.padel-net span{background:#0f172a;color:#38bdf8;font-size:0.72rem;font-weight:900;padding:1px 7px;border-radius:99px;position:relative;top:-10px;}.padel-side{background:rgba(15,23,42,0.72);backdrop-filter:blur(2px);border-radius:6px;padding:5px 6px;font-size:0.76rem;font-weight:800;text-align:center;min-height:32px;display:flex;align-items:center;justify-content:center;}';
   document.head.appendChild(st);
 
   window.seedTeamsFFT = function() {
@@ -34,8 +34,8 @@
     var cName = firstM && firstM.court ? ('Terrain ' + firstM.court) : 'les pistes';
     var txt = 'Bonjour ' + (t.name || 'Équipe ' + (idx + 1)) + ', votre 1er match au tournoi ' + (state.name || 'Padel') + ' est prévu à ' + h + ' sur ' + cName + '. Merci d\'arriver 15 min avant !';
     var tel = String(t.phone || '').replace(/[^0-9+]/g, '');
-    window.open(tel ? ('https://wa.me' + tel.replace(/^0/, '33') + '?text=' + encodeURIComponent(txt)) : ('sms:?body=' + encodeURIComponent(txt)), '_blank');
-  };
+        window.open(tel ? ('https://wa.me/' + tel.replace(/^0/, '33') + '?text=' + encodeURIComponent(txt)) : ('sms:?body=' + encodeURIComponent(txt)), '_blank');
+};
 
   window.exportTourneyJSON = function() {
     var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
