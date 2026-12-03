@@ -79,27 +79,10 @@
   }, 4000);
 
   setInterval(function() {
-    var dTab = document.getElementById('tab-direct');
-    if (dTab) {
-            var cBox = document.getElementById('padelCourtsView');
-      if (!cBox) { cBox = document.createElement('div'); cBox.id = 'padelCourtsView'; dTab.prepend(cBox); }
-      var openCourts = (state.courts || []).filter(function(c) { return c.open; });
-      var nodes = (typeof finalizeSchedule === 'function') ? (finalizeSchedule().nodes || []) : [];
-      var ocreTop = state.courtTheme === 'ocre' ? ' ocre' : '';
-      var toolbar = document.body.classList.contains('tv-mode') ? '' : '<div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap;align-items:center;"><button type="button" class="btn btn-warning btn-sm" onclick="addGlobalDelay(15)">⏸️ Pause +15 min</button><button type="button" class="btn btn-outline btn-sm" onclick="addGlobalDelay(30)">⏸️ Pause +30 min</button><button type="button" class="btn btn-outline btn-sm" onclick="state.courtTheme=(state.courtTheme===\'ocre\'?\'bleu\':\'ocre\');saveState();">🎨 Bleu / Ocre</button></div>';
-      cBox.innerHTML = toolbar + '<div class="padel-courts-grid">' + openCourts.map(function(c) {
-        var liveM = nodes.map(function(n) { return state.matches[n.id]; }).find(function(m) { return m && String(m.court) === String(c.id) && m.start && !m.winner && m.wo === 'NONE'; });
-        var nextM = nodes.map(function(n) { return state.matches[n.id]; }).find(function(m) { return m && String(m.court) === String(c.id) && !m.start && !m.winner && m.wo === 'NONE'; });
-        var mins = liveM ? Math.floor((Date.now() - liveM.start) / 60000) : 0;
-        var dur = liveM ? ((state.formats[liveM.format || state.defFormat || 'C1'] || { dur: 45 }).dur) : 45;
-        var cls = !liveM ? '' : (mins >= dur ? 'over' : (mins >= dur - 5 ? 'warn' : ''));
-        var topTxt = liveM ? (typeof getLabelForCode === 'function' ? getLabelForCode(liveM.srcA) : liveM.srcA) : (nextM ? 'À suivre (' + (nextM.schedTime || '') + ')' : 'Piste libre');
-        var botTxt = liveM ? (typeof getLabelForCode === 'function' ? getLabelForCode(liveM.srcB) : liveM.srcB) : (nextM ? ((typeof getLabelForCode === 'function' ? getLabelForCode(nextM.srcA) : nextM.srcA) + ' vs ' + (typeof getLabelForCode === 'function' ? getLabelForCode(nextM.srcB) : nextM.srcB)) : 'En attente');
-        var netTxt = liveM ? ('⏱️ ' + mins + ' / ' + dur + 'm') : 'FILET';
-        return '<div class="padel-court' + ocreTop + ' ' + cls + '"><div style="font-size:0.72rem;font-weight:900;text-transform:uppercase;display:flex;justify-content:space-between;background:rgba(15,23,42,0.75);padding:2px 8px;border-radius:6px;"><span>' + c.name + '</span><span>' + (liveM ? (mins >= dur ? '🔴 DÉPASSÉ' : '🟢 EN JEU') : '⚪ LIBRE') + '</span></div><div class="padel-field-row"><div class="padel-side">' + topTxt + '</div><div class="padel-net-v"><span>' + netTxt + '</span></div><div class="padel-side">' + botTxt + '</div></div></div>';
-      }).join('') + '</div>';
-
-    }
+    // Les anciennes cartes bleues injectees dans l'onglet Direct sont desactivees.
+    // Le seul affichage des terrains est desormais celui de #courtBoards (index.html).
+    var legacyBoards = document.getElementById('padelCourtsView');
+    if (legacyBoards) { legacyBoards.style.display = 'none'; legacyBoards.innerHTML = ''; }
 
     var tTab = document.getElementById('tab-teams') || document.getElementById('tab-equipes');
     if (tTab && !document.getElementById('proTeamsTools')) {
@@ -124,34 +107,64 @@
       var splitPane = document.getElementById('pcSplitRightPane');
     if (!splitPane) {
       var spStyle = document.createElement('style');
-      spStyle.textContent = '@media(min-width:1100px){body:not(.tv-mode) main,body:not(.tv-mode) .container,body:not(.tv-mode) #app{max-width:56%!important;margin-left:16px!important;margin-right:auto!important;}body:not(.tv-mode) #padelCourtsView{display:none!important;}#pcSplitRightPane{display:block!important;position:fixed;top:68px;right:16px;width:40%;bottom:66px;overflow-y:auto;background:#f8fafc;border:2px solid #cbd5e1;border-radius:14px;padding:12px;box-shadow:0 4px 16px rgba(0,0,0,0.08);z-index:50;}}#pcSplitRightPane{display:none;}';
+      spStyle.id = 'jap-responsive-courts-style';
+      spStyle.textContent = `
+        #pcSplitRightPane{display:none;}
+        #padelCourtsView{display:none!important;}
+        @media(min-width:1100px){
+          body:not(.tv-mode) .container{max-width:56%!important;margin-left:16px!important;margin-right:auto!important;}
+          #pcSplitRightPane{display:block!important;position:fixed;top:68px;right:16px;width:40%;bottom:66px;overflow-y:auto;background:#f8fafc;border:2px solid #cbd5e1;border-radius:14px;padding:12px;box-shadow:0 4px 16px rgba(0,0,0,.08);z-index:50;}
+        }
+        @media(max-width:1099px){#pcSplitRightPane{display:none!important;}}
+        #pcSplitRightPane .court-board-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important;margin:0!important;}
+        #pcSplitRightPane .court-board{min-height:145px!important;aspect-ratio:2.55/1!important;border-radius:13px!important;}
+        #pcSplitRightPane .court-board-top{padding:7px 9px!important;}
+        #pcSplitRightPane .court-board-clock{font-size:.76rem!important;padding:4px 9px!important;}
+        #pcSplitRightPane .court-board-bottom{left:7px!important;right:7px!important;bottom:7px!important;gap:6px!important;}
+        #pcSplitRightPane .court-board-match{padding:6px 7px!important;}
+        #pcSplitRightPane .court-board-match-label{font-size:.58rem!important;margin-bottom:3px!important;}
+        #pcSplitRightPane .court-board-teams{font-size:.69rem!important;}
+        #pcSplitRightPane .court-board-sub{font-size:.58rem!important;}
+      `;
       document.head.appendChild(spStyle);
       splitPane = document.createElement('aside');
       splitPane.id = 'pcSplitRightPane';
       document.body.appendChild(splitPane);
     }
-          if (window.innerWidth >= 1100 && !document.body.classList.contains('tv-mode')) {
-      var topBarDup = document.getElementById('padelCourtsView');
-      if (topBarDup) topBarDup.style.display = 'none';
-      var openC = (state.courts || []).filter(function(c) { return c.open; });
-      var nds = (typeof finalizeSchedule === 'function') ? (finalizeSchedule().nodes || []) : [];
-      var imgUrl = state.courtTheme === 'ocre' ? 'terrain-ocre.png' : 'terrain-bleu.png';
-      splitPane.innerHTML = '<div style="font-weight:900;font-size:0.95rem;color:var(--primary);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;"><span>🎾 Pistes en direct (' + openC.length + ')</span><button type="button" class="btn btn-outline btn-sm" onclick="state.courtTheme=(state.courtTheme===\'ocre\'?\'bleu\':\'ocre\');saveState();">🎨 Bleu / Ocre</button></div><div style="display:grid;grid-template-columns:1fr;gap:12px;">' + openC.map(function(c) {
-        var liveM = nds.map(function(n) { return state.matches[n.id]; }).find(function(m) { return m && String(m.court) === String(c.id) && m.start && !m.winner && m.wo === 'NONE'; });
-        var nextM = nds.map(function(n) { return state.matches[n.id]; }).find(function(m) { return m && String(m.court) === String(c.id) && !m.start && !m.winner && m.wo === 'NONE'; });
-        var mins = liveM ? Math.floor((Date.now() - liveM.start) / 60000) : 0;
-        var dur = liveM ? ((state.formats[liveM.format || state.defFormat || 'C1'] || { dur: 45 }).dur) : 45;
-        var rem = liveM ? Math.max(0, dur - mins) : 0;
-        var cls = !liveM ? '' : (mins >= dur ? 'over' : (mins >= dur - 5 ? 'warn' : ''));
-        var topTxt = liveM ? (typeof getLabelForCode === 'function' ? getLabelForCode(liveM.srcA) : liveM.srcA) : (nextM ? 'À suivre (' + (nextM.schedTime || '') + ')' : 'Piste libre');
-        var botTxt = liveM ? (typeof getLabelForCode === 'function' ? getLabelForCode(liveM.srcB) : liveM.srcB) : (nextM ? ((typeof getLabelForCode === 'function' ? getLabelForCode(nextM.srcA) : nextM.srcA) + ' vs ' + (typeof getLabelForCode === 'function' ? getLabelForCode(nextM.srcB) : nextM.srcB)) : 'En attente');
-        var netTxt = liveM ? ('⏱️ ' + mins + 'm / ~' + rem + 'm') : 'FILET';
-        return '<div class="padel-court ' + cls + '" style="min-width:0;min-height:175px;background-image:url(\'' + imgUrl + '?v=10\');background-size:cover;background-position:center;"><div style="font-size:0.75rem;font-weight:900;text-transform:uppercase;margin-bottom:6px;display:flex;justify-content:space-between;background:rgba(15,23,42,0.82);padding:3px 8px;border-radius:6px;"><span>' + c.name + '</span><span>' + (liveM ? (mins >= dur ? '🔴 DÉPASSÉ' : '🟢 EN JEU') : '⚪ LIBRE') + '</span></div><div class="padel-field-row" style="min-height:115px;"><div class="padel-side">' + topTxt + '</div><div class="padel-net-v" style="height:95px;"><span>' + netTxt + '</span></div><div class="padel-side">' + botTxt + '</div></div></div>';
-      }).join('') + '</div>';
+
+    var courtHost = document.getElementById('courtBoards');
+    var desktopSplit = window.innerWidth >= 1100 && !document.body.classList.contains('tv-mode');
+    var activeCourtsCount = (state.courts || []).filter(function(c) { return c.active; }).length;
+
+    if (desktopSplit) {
+      splitPane.style.display = 'block';
+      var splitTitle = document.getElementById('pcSplitRightTitle');
+      if (!splitTitle) {
+        splitTitle = document.createElement('div');
+        splitTitle.id = 'pcSplitRightTitle';
+        splitTitle.style.cssText = 'font-weight:900;font-size:.95rem;color:var(--primary);margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;';
+        splitTitle.innerHTML = '<span>🎾 Pistes en direct</span><span style="font-size:.7rem;color:#64748b;font-weight:700;">Vue JAP</span>';
+        splitPane.appendChild(splitTitle);
+      }
+      splitTitle.firstElementChild.textContent = '🎾 Pistes en direct (' + activeCourtsCount + ')';
+      if (courtHost && courtHost.parentElement !== splitPane) splitPane.appendChild(courtHost);
+      if (courtHost) {
+        courtHost.style.display = 'grid';
+        courtHost.style.gridTemplateColumns = 'minmax(0,1fr)';
+        courtHost.style.gap = '10px';
+        courtHost.style.margin = '0';
+      }
     } else {
-      var topBarDup2 = document.getElementById('padelCourtsView');
-      if (topBarDup2) topBarDup2.style.display = 'block';
+      // Fenetre reduite / mobile / mode TV : aucune colonne photo ni ancien panneau bleu.
+      if (courtHost) {
+        var directTab = document.getElementById('tab-direct');
+        var standings = document.getElementById('poolsStandingsBox');
+        if (directTab && courtHost.parentElement !== directTab) directTab.insertBefore(courtHost, standings || directTab.firstChild);
+        courtHost.style.display = 'none';
+      }
+      if (splitPane) { splitPane.style.display = 'none'; splitPane.innerHTML = ''; }
     }
+
 
 
   }, 1500);
