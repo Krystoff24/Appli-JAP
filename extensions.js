@@ -145,14 +145,23 @@
       pCard.innerHTML = '<div class="card" style="padding:10px 12px;margin-bottom:8px;"><div style="display:flex;justify-content:space-between;font-size:0.78rem;font-weight:800;"><span>Avancement : ' + done + ' / ' + total + ' matchs (' + pct + ' %)</span><span>Fin estimée : ' + fromMins(plan.endM) + '</span></div><div style="background:#e2e8f0;border-radius:99px;height:10px;overflow:hidden;margin-top:6px;"><div style="background:var(--success);height:100%;width:' + pct + '%;"></div></div></div>';
     }
 
-    var idxCard = 0;
-    document.querySelectorAll('#tab-direct span, #tab-direct div').forEach(function(el) {
-      if (el.children.length === 0 && /^(Prêt|Attente qualifiés)\s*\(\d{2}:\d{2}\)/.test(el.textContent.trim())) {
-        var n = nodes[idxCard++];
-        var tStr = (n && plan.map[n.id]) || state.startTime || '09:00';
-        el.textContent = el.textContent.replace(/\(\d{2}:\d{2}\)/, '(' + tStr + ')');
-      }
-    });
+        window.fixDirectTimes = function() {
+      var plan = computeAllSlots(state.startTime), nodes = plan.nodes, idxCard = 0;
+      document.querySelectorAll('#tab-direct span, #tab-direct div').forEach(function(el) {
+        if (el.children.length === 0 && /^(Prêt|Attente qualifiés)\s*\(\d{2}:\d{2}\)/.test(el.textContent.trim())) {
+          var n = nodes[idxCard++];
+          var tStr = (n && plan.map[n.id]) || state.startTime || '09:00';
+          var nextTxt = el.textContent.replace(/\(\d{2}:\d{2}\)/, '(' + tStr + ')');
+          if (el.textContent !== nextTxt) el.textContent = nextTxt;
+        }
+      });
+    };
+    fixDirectTimes();
+    var dTabObs = document.getElementById('tab-direct');
+    if (dTabObs && !dTabObs._obsAttached) {
+      dTabObs._obsAttached = true;
+      new MutationObserver(function() { fixDirectTimes(); }).observe(dTabObs, { childList: true, subtree: true, characterData: true });
+    }
 
     var cTab = document.getElementById('tab-classement') || document.getElementById('tab-standings') || document.getElementById('tab-rank') || Array.from(document.querySelectorAll('.tab-content, section, div[id^="tab-"]')).find(function(el) { return el.textContent.indexOf('Classement & Points FFT') !== -1 && el.id !== 'tab-direct'; });
     if (cTab && nodes.length) {
