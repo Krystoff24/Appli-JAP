@@ -118,5 +118,32 @@
       bDiv.innerHTML = '<button type="button" class="btn btn-outline btn-sm" onclick="exportTourneyJSON()">💾 Sauvegarde (.json)</button><button type="button" class="btn btn-outline btn-sm" onclick="exportResultsCSV()">📊 Export FFT (.csv)</button><label style="display:inline-flex;align-items:center;gap:4px;font-size:0.75rem;font-weight:700;"><input type="checkbox" ' + (state.isReceiver ? 'checked' : '') + ' onchange="state.isReceiver=this.checked;saveState();"> Mode Récepteur PC/TV</label>';
       extCfg.appendChild(bDiv);
     }
+
+      var splitPane = document.getElementById('pcSplitRightPane');
+    if (!splitPane) {
+      var spStyle = document.createElement('style');
+      spStyle.textContent = '@media(min-width:1100px){body:not(.tv-mode) main,body:not(.tv-mode) .container,body:not(.tv-mode) #app{max-width:56%!important;margin-left:16px!important;margin-right:auto!important;}#pcSplitRightPane{display:block!important;position:fixed;top:68px;right:16px;width:40%;bottom:66px;overflow-y:auto;background:#f8fafc;border:2px solid #cbd5e1;border-radius:14px;padding:12px;box-shadow:0 4px 16px rgba(0,0,0,0.08);z-index:50;}}#pcSplitRightPane{display:none;}';
+      document.head.appendChild(spStyle);
+      splitPane = document.createElement('aside');
+      splitPane.id = 'pcSplitRightPane';
+      document.body.appendChild(splitPane);
+    }
+    if (window.innerWidth >= 1100 && !document.body.classList.contains('tv-mode')) {
+      var openC = (state.courts || []).filter(function(c) { return c.open; });
+      var nds = (typeof finalizeSchedule === 'function') ? (finalizeSchedule().nodes || []) : [];
+      splitPane.innerHTML = '<div style="font-weight:900;font-size:0.95rem;color:var(--primary);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;"><span>🎾 Pistes en direct (' + openC.length + ')</span><span style="font-size:0.75rem;color:var(--muted);">Vue Poste JAP</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">' + openC.map(function(c) {
+        var liveM = nds.map(function(n) { return state.matches[n.id]; }).find(function(m) { return m && String(m.court) === String(c.id) && m.start && !m.winner && m.wo === 'NONE'; });
+        var nextM = nds.map(function(n) { return state.matches[n.id]; }).find(function(m) { return m && String(m.court) === String(c.id) && !m.start && !m.winner && m.wo === 'NONE'; });
+        var mins = liveM ? Math.floor((Date.now() - liveM.start) / 60000) : 0;
+        var dur = liveM ? ((state.formats[liveM.format || state.defFormat || 'C1'] || { dur: 45 }).dur) : 45;
+        var rem = liveM ? Math.max(0, dur - mins) : 0;
+        var cls = !liveM ? '' : (mins >= dur ? 'over' : (mins >= dur - 5 ? 'warn' : ''));
+        var topTxt = liveM ? (typeof getLabelForCode === 'function' ? getLabelForCode(liveM.srcA) : liveM.srcA) : (nextM ? 'À suivre (' + (nextM.schedTime || '') + ')' : 'Piste libre');
+        var botTxt = liveM ? (typeof getLabelForCode === 'function' ? getLabelForCode(liveM.srcB) : liveM.srcB) : (nextM ? ((typeof getLabelForCode === 'function' ? getLabelForCode(nextM.srcA) : nextM.srcA) + ' vs ' + (typeof getLabelForCode === 'function' ? getLabelForCode(nextM.srcB) : nextM.srcB)) : 'En attente');
+        var netTxt = liveM ? ('⏱️ ' + mins + 'm • ~' + rem + 'm rest.') : 'FILET';
+        return '<div class="padel-court ' + cls + '" style="min-width:0;"><div style="font-size:0.72rem;font-weight:900;text-transform:uppercase;margin-bottom:4px;display:flex;justify-content:space-between;"><span>' + c.name + '</span><span>' + (liveM ? (mins >= dur ? '🔴 DÉPASSÉ' : '🟢 EN JEU') : '⚪ LIBRE') + '</span></div><div class="padel-side">' + topTxt + '</div><div class="padel-net"><span>' + netTxt + '</span></div><div class="padel-side">' + botTxt + '</div></div>';
+      }).join('') + '</div>';
+    }
+
   }, 1500);
 })();
