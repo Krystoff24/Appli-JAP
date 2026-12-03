@@ -1,0 +1,122 @@
+(function() {
+  if (typeof state === 'undefined') return;
+  var st = document.createElement('style');
+  st.textContent = '.padel-courts-grid{display:flex;gap:10px;overflow-x:auto;padding:6px 2px 10px;scroll-snap-type:x mandatory;}.padel-court{min-width:230px;flex:1;scroll-snap-align:start;background:#1d4ed8;border:4px solid #0f172a;border-radius:10px;padding:8px;color:#fff;position:relative;box-shadow:0 3px 8px rgba(0,0,0,0.18);}.padel-court.warn{border-color:#f59e0b;box-shadow:0 0 12px #f59e0b;}.padel-court.over{border-color:#ef4444;box-shadow:0 0 14px #ef4444;}.padel-net{border-top:2px dashed rgba(255,255,255,0.85);margin:8px 0;position:relative;text-align:center;}.padel-net span{background:#0f172a;color:#38bdf8;font-size:0.72rem;font-weight:900;padding:1px 7px;border-radius:99px;position:relative;top:-10px;}.padel-side{background:rgba(255,255,255,0.12);border-radius:6px;padding:5px 6px;font-size:0.76rem;font-weight:800;text-align:center;min-height:32px;display:flex;align-items:center;justify-content:center;}';
+  document.head.appendChild(st);
+
+  window.seedTeamsFFT = function() {
+    if (!state.teams || state.teams.length < 2) return;
+    state.teams.sort(function(a, b) {
+      var wA = (Number(a.r1) || 99999) + (Number(a.r2) || 99999);
+      var wB = (Number(b.r1) || 99999) + (Number(b.r2) || 99999);
+      return wA - wB;
+    });
+    if (typeof saveState === 'function') saveState();
+    if (typeof renderAll === 'function') renderAll();
+  };
+
+  window.addGlobalDelay = function(mins) {
+    var p = String(state.startTime || '09:00').split(':');
+    var tot = (parseInt(p[0], 10) || 9) * 60 + (parseInt(p[1], 10) || 0) + mins;
+    state.startTime = String(Math.floor(tot / 60) % 24).padStart(2, '0') + ':' + String(tot % 60).padStart(2, '0');
+    var cfgSt = document.getElementById('cfgStart'); if (cfgSt) cfgSt.value = state.startTime;
+    if (typeof saveState === 'function') saveState();
+    if (typeof renderAll === 'function') renderAll();
+  };
+
+  window.sendConvocation = function(idx) {
+    var t = state.teams[idx]; if (!t) return;
+    var nodes = (typeof finalizeSchedule === 'function') ? (finalizeSchedule().nodes || []) : [];
+    var firstM = nodes.map(function(n) { return state.matches[n.id]; }).find(function(m) {
+      return m && (String(m.srcA).indexOf(String(idx + 1)) !== -1 || String(m.srcB).indexOf(String(idx + 1)) !== -1);
+    });
+    var h = (firstM && firstM.schedTime) || state.startTime || '09:00';
+    var cName = firstM && firstM.court ? ('Terrain ' + firstM.court) : 'les pistes';
+    var txt = 'Bonjour ' + (t.name || 'Équipe ' + (idx + 1)) + ', votre 1er match au tournoi ' + (state.name || 'Padel') + ' est prévu à ' + h + ' sur ' + cName + '. Merci d\'arriver 15 min avant !';
+    var tel = String(t.phone || '').replace(/[^0-9+]/g, '');
+    window.open(tel ? ('https://wa.me' + tel.replace(/^0/, '33') + '?text=' + encodeURIComponent(txt)) : ('sms:?body=' + encodeURIComponent(txt)), '_blank');
+  };
+
+  window.exportTourneyJSON = function() {
+    var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = (state.name || 'tournoi-padel').replace(/\s+/g, '_') + '.json'; a.click();
+  };
+
+  window.exportResultsCSV = function() {
+    var rows = ['Match;Horaire;Equipe A;Equipe B;Score;Vainqueur'];
+    Object.keys(state.matches || {}).forEach(function(k) {
+      var m = state.matches[k];
+      var lA = typeof getLabelForCode === 'function' ? getLabelForCode(m.srcA) : m.srcA;
+      var lB = typeof getLabelForCode === 'function' ? getLabelForCode(m.srcB) : m.srcB;
+      rows.push([m.label || k, m.schedTime || '', lA, lB, m.score || '', m.winner || ''].join(';'));
+    });
+    var blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'resultats-fft.csv'; a.click();
+  };
+
+  var lastSyncHash = '';
+  setInterval(function() {
+    var room = (state.liveRoom || '').trim().toUpperCase();
+    if (!room) return;
+    var url = 'https://firebasedatabase.app' + encodeURIComponent(room) + '.json';
+    var curHash = JSON.stringify({ m: state.matches, s: state.startTime, t: state.teams });
+    if (document.body.classList.contains('tv-mode') || state.isReceiver) {
+      fetch(url).then(function(r) { return r.json(); }).then(function(data) {
+        if (data && data.payload && JSON.stringify(data.payload) !== curHash) {
+          state.matches = data.payload.m || state.matches;
+          state.startTime = data.payload.s || state.startTime;
+          state.teams = data.payload.t || state.teams;
+          if (typeof saveState === 'function') saveState();
+          if (typeof renderAll === 'function') renderAll();
+        }
+      }).catch(function() {});
+    } else if (curHash !== lastSyncHash) {
+      lastSyncHash = curHash;
+      fetch(url, { method: 'PUT', body: JSON.stringify({ updated: Date.now(), payload: { m: state.matches, s: state.startTime, t: state.teams } }) }).catch(function() {});
+    }
+  }, 4000);
+
+  setInterval(function() {
+    var dTab = document.getElementById('tab-direct');
+    if (dTab) {
+      var cBox = document.getElementById('padelCourtsView');
+      if (!cBox) { cBox = document.createElement('div'); cBox.id = 'padelCourtsView'; dTab.prepend(cBox); }
+      var openCourts = (state.courts || []).filter(function(c) { return c.open; });
+      var nodes = (typeof finalizeSchedule === 'function') ? (finalizeSchedule().nodes || []) : [];
+      var toolbar = document.body.classList.contains('tv-mode') ? '' : '<div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap;"><button type="button" class="btn btn-warning btn-sm" onclick="addGlobalDelay(15)">⏸️ Pause +15 min</button><button type="button" class="btn btn-outline btn-sm" onclick="addGlobalDelay(30)">⏸️ Pause +30 min</button></div>';
+      cBox.innerHTML = toolbar + '<div class="padel-courts-grid">' + openCourts.map(function(c) {
+        var liveM = nodes.map(function(n) { return state.matches[n.id]; }).find(function(m) { return m && String(m.court) === String(c.id) && m.start && !m.winner && m.wo === 'NONE'; });
+        var nextM = nodes.map(function(n) { return state.matches[n.id]; }).find(function(m) { return m && String(m.court) === String(c.id) && !m.start && !m.winner && m.wo === 'NONE'; });
+        var mins = liveM ? Math.floor((Date.now() - liveM.start) / 60000) : 0;
+        var dur = liveM ? ((state.formats[liveM.format || state.defFormat || 'C1'] || { dur: 45 }).dur) : 45;
+        var cls = !liveM ? '' : (mins >= dur ? 'over' : (mins >= dur - 5 ? 'warn' : ''));
+        var topTxt = liveM ? (typeof getLabelForCode === 'function' ? getLabelForCode(liveM.srcA) : liveM.srcA) : (nextM ? 'À suivre (' + (nextM.schedTime || '') + ')' : 'Piste libre');
+        var botTxt = liveM ? (typeof getLabelForCode === 'function' ? getLabelForCode(liveM.srcB) : liveM.srcB) : (nextM ? ((typeof getLabelForCode === 'function' ? getLabelForCode(nextM.srcA) : nextM.srcA) + ' vs ' + (typeof getLabelForCode === 'function' ? getLabelForCode(nextM.srcB) : nextM.srcB)) : 'En attente');
+        var netTxt = liveM ? ('⏱️ ' + mins + ' / ' + dur + ' min') : 'FILET';
+        return '<div class="padel-court ' + cls + '"><div style="font-size:0.72rem;font-weight:900;text-transform:uppercase;margin-bottom:4px;display:flex;justify-content:space-between;"><span>' + c.name + '</span><span>' + (liveM ? (mins >= dur ? '🔴 DÉPASSÉ' : '🟢 EN JEU') : '⚪ LIBRE') + '</span></div><div class="padel-side">' + topTxt + '</div><div class="padel-net"><span>' + netTxt + '</span></div><div class="padel-side">' + botTxt + '</div></div>';
+      }).join('') + '</div>';
+    }
+
+    var tTab = document.getElementById('tab-teams') || document.getElementById('tab-equipes');
+    if (tTab && !document.getElementById('proTeamsTools')) {
+      var box = document.createElement('div'); box.id = 'proTeamsTools'; box.className = 'card'; box.style.marginTop = '10px';
+      box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><strong style="font-size:0.85rem;">Pointage & Convocations Joueurs</strong><button type="button" class="btn btn-primary btn-sm" onclick="seedTeamsFFT()">⚖️ Répartir têtes de série</button></div><div id="proTeamsList"></div>';
+      tTab.appendChild(box);
+    }
+    var pList = document.getElementById('proTeamsList');
+    if (pList && state.teams) {
+      pList.innerHTML = state.teams.map(function(t, i) {
+        return '<div style="display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;"><button type="button" class="btn btn-sm" style="background:' + (t.arrived ? '#dcfce7' : '#fee2e2') + ';color:' + (t.arrived ? '#15803d' : '#b91c1c') + ';" onclick="state.teams[' + i + '].arrived=!state.teams[' + i + '].arrived;saveState();">' + (t.arrived ? '🟢 Arrivé' : '🔴 Attendu') + '</button><span style="font-weight:800;font-size:0.8rem;flex:1;">' + (t.name || 'Équipe ' + (i + 1)) + '</span><input type="tel" placeholder="06..." value="' + (t.phone || '') + '" style="width:105px;padding:3px 6px;font-size:0.78rem;" onchange="state.teams[' + i + '].phone=this.value;saveState();"><button type="button" class="btn btn-outline btn-sm" onclick="sendConvocation(' + i + ')">💬 Convoc.</button></div>';
+      }).join('');
+    }
+
+    var extCfg = document.getElementById('extConfigBoxes');
+    if (extCfg && !document.getElementById('proBackupBar')) {
+      var bDiv = document.createElement('div'); bDiv.id = 'proBackupBar'; bDiv.style.cssText = 'display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;';
+      bDiv.innerHTML = '<button type="button" class="btn btn-outline btn-sm" onclick="exportTourneyJSON()">💾 Sauvegarde (.json)</button><button type="button" class="btn btn-outline btn-sm" onclick="exportResultsCSV()">📊 Export FFT (.csv)</button><label style="display:inline-flex;align-items:center;gap:4px;font-size:0.75rem;font-weight:700;"><input type="checkbox" ' + (state.isReceiver ? 'checked' : '') + ' onchange="state.isReceiver=this.checked;saveState();"> Mode Récepteur PC/TV</label>';
+      extCfg.appendChild(bDiv);
+    }
+  }, 1500);
+})();
