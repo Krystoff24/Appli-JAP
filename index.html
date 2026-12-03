@@ -104,6 +104,29 @@
 .tv-slot { padding:10px 12px; border-bottom:1px solid var(--border); }
 .tv-slot-live { background:#ecfdf5; border-left:5px solid var(--success); }
 .tv-slot-next { background:#f8fafc; }
+
+  /* === JAP : cartes autonomes des terrains en direct === */
+  .court-board-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 14px;}
+  .court-board{position:relative;isolation:isolate;overflow:hidden;min-height:290px;aspect-ratio:1.55/1;border-radius:16px;border:2px solid #0b3158;box-shadow:0 5px 16px rgba(8,30,58,.22);background:#071b35 center/cover no-repeat;color:#fff;}
+  .court-board::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(2,12,30,.82) 0%,rgba(2,12,30,.08) 34%,rgba(2,12,30,.10) 57%,rgba(2,12,30,.88) 100%);}
+  .court-board-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;}
+  .court-board-title{font-size:clamp(.9rem,1.8vw,1.15rem);font-weight:900;letter-spacing:.04em;text-shadow:0 2px 5px #00152d;}
+  .court-board-status{border-radius:999px;padding:5px 10px;font-size:.72rem;font-weight:900;white-space:nowrap;box-shadow:0 2px 8px #00152d66;}
+  .court-board-status.free{background:#16a34a;color:#fff}.court-board-status.busy{background:#f59e0b;color:#1c1608}
+  .court-board-clock{margin:0 auto;width:max-content;max-width:90%;padding:6px 14px;border:1px solid #62caff;border-radius:12px;background:rgba(3,20,45,.88);font-weight:800;font-size:.9rem;text-align:center;box-shadow:0 3px 12px #00152d88;}
+  .court-board-clock small{font-weight:600;opacity:.82;margin-right:6px}
+  .court-board-bottom{position:absolute;left:10px;right:10px;bottom:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .court-board-match{min-width:0;border:1px solid #35bfff;border-radius:11px;padding:8px 9px;background:rgba(2,17,40,.93);box-shadow:0 2px 10px #00152d88;}
+  .court-board-match.next{border-color:#f59e0b;}
+  .court-board-match-label{font-size:.65rem;letter-spacing:.06em;text-transform:uppercase;font-weight:900;color:#83dcff;margin-bottom:5px;}
+  .court-board-match.next .court-board-match-label{color:#ffc15c;}
+  .court-board-teams{font-size:clamp(.68rem,1.3vw,.84rem);font-weight:750;line-height:1.3;overflow-wrap:anywhere;}
+  .court-board-teams span{display:block;}
+  .court-board-empty{font-size:.72rem;color:#d7e8f7;font-style:italic;opacity:.9;}
+  .court-board-sub{font-size:.65rem;color:#d8eaff;margin-top:4px;opacity:.9;}
+  @media(max-width:560px){.court-board-grid{grid-template-columns:1fr;}.court-board{min-height:270px;aspect-ratio:1.45/1}.court-board-teams{font-size:.76rem}}
+  @media(min-width:1000px){.court-board{min-height:320px}}
+
 </style>
 </head>
 <body>
@@ -200,6 +223,7 @@
   </div>
   <!-- ONGLET 2 : DIRECT & TERRAINS -->
   <div id="tab-direct" class="tab-content">
+    <div id="courtBoards" class="court-board-grid" aria-live="polite"></div>
     <div id="poolsStandingsBox"></div>
     <div style="display:flex; gap:6px; margin-bottom:10px;" class="no-tv no-print">
       <select id="filterDirect" onchange="renderDirect()" style="flex:1;">
@@ -719,8 +743,44 @@ function notifyTeamMatch(mId, channel) {
   }
 }
 
+function courtHtmlEscape(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+function courtTeamText(code) {
+  const team = resolveSeedToTeam(code);
+  return team ? getTeamName(team) : (getLabelForCode(code) || 'Équipe à déterminer').replace(/<[^>]*>/g, '');
+}
+function courtRemainingText(match, nowM) {
+  const fmt = state.formats[match.format] || state.formats['D2'];
+  const elapsed = match.startTs ? Math.max(0, Math.floor((Date.now() - match.startTs) / 60000)) : Math.max(0, nowM - timeToMin(match.start));
+  const remaining = fmt.dur - elapsed;
+  return remaining >= 0 ? `${remaining} min` : `+${Math.abs(remaining)} min`;
+}
+function renderCourtBoards(struct) {
+  const host = document.getElementById('courtBoards');
+  if (!host) return;
+  const activeCourts = state.courts.filter(c => c.active);
+  if (!activeCourts.length) { host.innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center;color:var(--muted);">Aucun terrain actif. Active au moins un terrain dans les paramètres.</div>'; return; }
+  const nowM = timeToMin(nowTimeStr());
+  host.innerHTML = activeCourts.map((court, index) => {
+    const courtMatches = struct.nodes.map(n => state.matches[n.id]).filter(m => String(m.court) === String(court.id));
+    const isDone = m => !!(m.winner || m.wo !== 'NONE');
+    const live = courtMatches.find(m => m.start && !isDone(m));
+    const upcoming = courtMatches.filter(m => !m.start && !m.end && !isDone(m)).sort((a,b) => (a.estStartMin ?? timeToMin(a.estTime)) - (b.estStartMin ?? timeToMin(b.estTime)))[0];
+    const occupied = !!live;
+    const timer = live ? `Temps théorique restant : ${courtRemainingText(live, nowM)}` : upcoming ? `Prochain départ : ${upcoming.estTime || '--:--'}` : 'Aucun match programmé';
+    const renderMatch = (m, label, cls) => {
+      if (!m) return `<div class="court-board-match ${cls}"><div class="court-board-match-label">${label}</div><div class="court-board-empty">${label === 'Match en cours' ? 'Terrain disponible' : 'En attente de programmation'}</div></div>`;
+      return `<div class="court-board-match ${cls}"><div class="court-board-match-label">${label}</div><div class="court-board-teams"><span>${courtHtmlEscape(courtTeamText(m.srcA))}</span><span>vs ${courtHtmlEscape(courtTeamText(m.srcB))}</span></div><div class="court-board-sub">${courtHtmlEscape(m.tour || '')} · ${courtHtmlEscape(m.format || '')}</div></div>`;
+    };
+    const bg = `assets/terrain-${court.id}.png`;
+    return `<article class="court-board" style="background-image:url('${bg}')" aria-label="${courtHtmlEscape(court.name)}"><div class="court-board-top"><div class="court-board-title">🏟️ ${courtHtmlEscape(court.name || `Terrain ${court.id}`)}</div><span class="court-board-status ${occupied ? 'busy' : 'free'}">${occupied ? '● OCCUPÉ' : '● LIBRE'}</span></div><div class="court-board-clock"><small>⏱</small>${courtHtmlEscape(timer)}</div><div class="court-board-bottom">${renderMatch(live, 'Match en cours', '')}${renderMatch(upcoming, 'Prochain match', 'next')}</div></article>`;
+  }).join('');
+}
+
 function renderDirect() {
   const struct = finalizeSchedule();
+  renderCourtBoards(struct);
   const fStat = document.getElementById('filterDirect').value, fCourt = document.getElementById('filterCourt').value;
   const nowM = timeToMin(nowTimeStr());
   document.getElementById('poolsStandingsBox').innerHTML = struct.pools.map(p => `<div class="card" style="padding:10px;"><div class="card-title" style="margin-bottom:6px; font-size:0.88rem;"><span>📊 ${p.name}</span><span class="pill ${p.allDone ? 'pill-done' : 'pill-live'}">${p.allDone ? 'Terminée' : 'En cours'}</span></div><table><thead><tr><th>#</th><th>Paire</th><th>J</th><th>Pts</th><th>Sets</th><th>Jeux</th></tr></thead><tbody>${p.liveRanking.map((r, i) => `<tr><td><strong>${i + 1}</strong></td><td>${getLabelForCode(r.code)}</td><td>${r.played}</td><td><strong>${r.pts}</strong></td><td>${r.setsDiff > 0 ? '+' : ''}${r.setsDiff}</td><td>${r.gamesDiff > 0 ? '+' : ''}${r.gamesDiff}</td></tr>`).join('')}</tbody></table></div>`).join('');
