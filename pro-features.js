@@ -130,10 +130,12 @@
       splitPane.id = 'pcSplitRightPane';
       document.body.appendChild(splitPane);
     }
-        if (window.innerWidth >= 1100 && !document.body.classList.contains('tv-mode')) {
+          if (window.innerWidth >= 1100 && !document.body.classList.contains('tv-mode')) {
+      var topBarDup = document.getElementById('padelCourtsView');
+      if (topBarDup) topBarDup.style.display = 'none';
       var openC = (state.courts || []).filter(function(c) { return c.open; });
       var nds = (typeof finalizeSchedule === 'function') ? (finalizeSchedule().nodes || []) : [];
-      var ocreCls = state.courtTheme === 'ocre' ? ' ocre' : '';
+      var imgUrl = state.courtTheme === 'ocre' ? 'terrain-ocre.png' : 'terrain-bleu.png';
       splitPane.innerHTML = '<div style="font-weight:900;font-size:0.95rem;color:var(--primary);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;"><span>🎾 Pistes en direct (' + openC.length + ')</span><button type="button" class="btn btn-outline btn-sm" onclick="state.courtTheme=(state.courtTheme===\'ocre\'?\'bleu\':\'ocre\');saveState();">🎨 Bleu / Ocre</button></div><div style="display:grid;grid-template-columns:1fr;gap:12px;">' + openC.map(function(c) {
         var liveM = nds.map(function(n) { return state.matches[n.id]; }).find(function(m) { return m && String(m.court) === String(c.id) && m.start && !m.winner && m.wo === 'NONE'; });
         var nextM = nds.map(function(n) { return state.matches[n.id]; }).find(function(m) { return m && String(m.court) === String(c.id) && !m.start && !m.winner && m.wo === 'NONE'; });
@@ -144,9 +146,13 @@
         var topTxt = liveM ? (typeof getLabelForCode === 'function' ? getLabelForCode(liveM.srcA) : liveM.srcA) : (nextM ? 'À suivre (' + (nextM.schedTime || '') + ')' : 'Piste libre');
         var botTxt = liveM ? (typeof getLabelForCode === 'function' ? getLabelForCode(liveM.srcB) : liveM.srcB) : (nextM ? ((typeof getLabelForCode === 'function' ? getLabelForCode(nextM.srcA) : nextM.srcA) + ' vs ' + (typeof getLabelForCode === 'function' ? getLabelForCode(nextM.srcB) : nextM.srcB)) : 'En attente');
         var netTxt = liveM ? ('⏱️ ' + mins + 'm / ~' + rem + 'm') : 'FILET';
-        return '<div class="padel-court' + ocreCls + ' ' + cls + '" style="min-width:0;"><div style="font-size:0.75rem;font-weight:900;text-transform:uppercase;margin-bottom:6px;display:flex;justify-content:space-between;background:rgba(15,23,42,0.78);padding:3px 8px;border-radius:6px;"><span>' + c.name + '</span><span>' + (liveM ? (mins >= dur ? '🔴 DÉPASSÉ' : '🟢 EN JEU') : '⚪ LIBRE') + '</span></div><div class="padel-field-row" style="min-height:110px;"><div class="padel-side">' + topTxt + '</div><div class="padel-net-v" style="height:95px;"><span>' + netTxt + '</span></div><div class="padel-side">' + botTxt + '</div></div></div>';
+        return '<div class="padel-court ' + cls + '" style="min-width:0;min-height:175px;background-image:url(\'' + imgUrl + '?v=10\');background-size:cover;background-position:center;"><div style="font-size:0.75rem;font-weight:900;text-transform:uppercase;margin-bottom:6px;display:flex;justify-content:space-between;background:rgba(15,23,42,0.82);padding:3px 8px;border-radius:6px;"><span>' + c.name + '</span><span>' + (liveM ? (mins >= dur ? '🔴 DÉPASSÉ' : '🟢 EN JEU') : '⚪ LIBRE') + '</span></div><div class="padel-field-row" style="min-height:115px;"><div class="padel-side">' + topTxt + '</div><div class="padel-net-v" style="height:95px;"><span>' + netTxt + '</span></div><div class="padel-side">' + botTxt + '</div></div></div>';
       }).join('') + '</div>';
+    } else {
+      var topBarDup2 = document.getElementById('padelCourtsView');
+      if (topBarDup2) topBarDup2.style.display = 'block';
     }
+
 
   }, 1500);
 })();
